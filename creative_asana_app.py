@@ -1711,7 +1711,7 @@ PAGE = r"""<!DOCTYPE html>
   /* Gantt (Estimated Hours › Gantt): one scroller; the label column sticks left, the date
      header sticks top. Bars take the project's color; the darker fill is time logged against
      the estimate, and the small diamond on a task row is its Asana due date. */
-  .gantt { --g-label:460px; position:relative; overflow:auto; max-height:72vh; margin-top:10px;
+  .gantt { --g-label:520px; position:relative; overflow:auto; max-height:72vh; margin-top:10px;
            border:1px solid var(--border); border-radius:10px; background:var(--bg); }
   .g-row { display:flex; position:relative; z-index:1; min-height:36px; width:max-content; min-width:100%; }
   .g-label { position:sticky; left:0; z-index:3; flex:0 0 var(--g-label); width:var(--g-label);
@@ -1722,26 +1722,19 @@ PAGE = r"""<!DOCTYPE html>
   .g-label.lvl2 { padding-left:48px; }
   .g-name { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .g-proj .g-name { font-weight:700; }
-  .g-head-row .g-name { font-weight:600; }
   .g-proj.empty .g-name { color:var(--muted); font-weight:500; }
   .g-name a { color:var(--text); text-decoration:none; }
   .g-name a:hover { color:var(--blue); text-decoration:underline; }
   .g-who { font-size:11px; color:var(--faint); white-space:nowrap; max-width:95px; overflow:hidden; text-overflow:ellipsis; }
   .g-col { flex:0 0 52px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px; }
   .g-col.g-left { color:var(--blue); font-weight:600; }
+  .g-col.g-duecol { flex-basis:56px; }
+  .g-col.g-duecol.neg { color:var(--red); }
   .g-tog { background:none; border:0; color:var(--muted); width:14px; padding:0; cursor:pointer; font-size:12px; }
   .g-act { background:var(--panel2); border:1px solid var(--border); color:var(--muted); border-radius:6px;
            font-size:11px; padding:2px 7px; cursor:pointer; opacity:0; white-space:nowrap; }
   .g-row:hover .g-act, .g-act:focus, .g-act.show { opacity:1; }
-  .g-drag { cursor:grab; }
-  .g-grip { width:14px; height:14px; flex:0 0 14px; margin-left:-18px; color:var(--faint); opacity:0; }
-  .g-row:hover .g-grip { opacity:1; }
-  .gantt.g-moving [data-drop-proj] .g-label { transition:background .1s; }
-  .gantt.g-moving .drop-hot .g-label { background:var(--panel2); box-shadow:inset 3px 0 0 var(--blue); }
-  .gantt.g-moving .drop-hot .g-track { background:var(--panel2); }
   .g-act:hover { color:var(--text); border-color:var(--border-h); }
-  .g-input { flex:1 1 auto; min-width:0; background:var(--panel2); color:var(--text);
-             border:1px solid var(--border); border-radius:6px; padding:5px 8px; font:inherit; font-size:13px; }
   .g-track { position:relative; flex:0 0 auto; border-bottom:1px solid var(--sep); }
   .g-task-row.gone .g-name, .g-task-row.gone .g-name a { color:var(--faint); }
   .g-header { position:sticky; top:0; z-index:5; min-height:0; }
@@ -1770,9 +1763,7 @@ PAGE = r"""<!DOCTYPE html>
                padding:3px 6px; border-radius:4px; background:var(--blue); color:var(--bg); white-space:nowrap; }
   .g-wkline { position:absolute; top:0; bottom:0; width:1px; background:var(--border-h); }
   /* Bars: solid, rounded, near full row height. The darker left part (.g-prog) is time logged
-     against the estimate; the bright rest is what's left. A project's row spans all its work. */
-  .g-sum { position:absolute; top:6px; height:24px; border-radius:5px; overflow:hidden;
-           display:flex; align-items:center; box-shadow:inset 0 0 0 1px var(--border-h); }
+     against the estimate; the bright rest is what's left. */
   .g-bar { position:absolute; top:7px; height:22px; border-radius:5px; overflow:hidden; box-sizing:border-box;
            display:flex; align-items:center; user-select:none; touch-action:none; }
   .g-bar.g-t { top:8px; height:20px; }
@@ -1830,11 +1821,22 @@ PAGE = r"""<!DOCTYPE html>
            background:var(--text); border:1px solid var(--bg); z-index:2; }
   .g-editable .g-bar { cursor:grab; }
   .g-editable .g-bar.dragging { cursor:grabbing; opacity:.9; box-shadow:0 0 0 2px var(--text); }
-  .g-hdl { position:absolute; top:0; bottom:0; width:8px; }
-  .g-hdl.l { left:0; } .g-hdl.r { right:0; }
-  .g-editable .g-hdl { cursor:ew-resize; }
   .g-bar.g-t.nodue { opacity:.8; outline:1px dashed var(--text); outline-offset:-1px; }
-  .g-other .g-name { color:var(--muted); font-weight:500; font-style:italic; }
+  .g-bar.g-t.late { box-shadow:inset 0 0 0 2px var(--red); }
+  /* People rows: scheduled work as project blocks, spare capacity as dashed "free" bars. */
+  .g-person { min-height:48px; }
+  .g-person .g-label { font-size:14px; }
+  .g-blk { position:absolute; top:8px; height:32px; border-radius:6px; overflow:hidden; box-sizing:border-box;
+           display:flex; align-items:center; box-shadow:inset 0 0 0 1px var(--border-h), 1px 0 0 var(--bg); }
+  .g-blk span { padding:0 8px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+                font-size:12px; font-weight:600; }
+  .g-blk.late { box-shadow:inset 0 0 0 2px var(--red), 1px 0 0 var(--bg); }
+  .g-free { position:absolute; top:8px; height:32px; border-radius:6px; box-sizing:border-box; overflow:hidden;
+            border:1px dashed var(--muted); display:flex; align-items:center;
+            color:var(--text); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .g-free span { padding:0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .g-who.g-has-free { color:var(--text); max-width:none; font-size:13px; font-weight:600; }
+  .g-leg i.g-leg-free { border:1px dashed var(--faint); background:none; box-sizing:border-box; }
   table.tasks tr.unest td { color:var(--muted); }
   /* Filter toolbar. Every tab that filters anything uses exactly one of these, directly
      under the stat strip, and it always opens with a bold .tb-label. It sits in its own
@@ -3342,7 +3344,6 @@ const ICONS = {
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
   'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
-  'grip-vertical': '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
   'zoom-in': '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
   'zoom-out': '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
@@ -4111,33 +4112,18 @@ async function planHolidayReplace(oldDay, newDay){
 // snapshot, so a task completed since still shows by name.
 const gantt = { headings: {}, loose: {}, loaded: false,
                 dragging: false,      // a bar is being dragged — hold re-renders until it lands
-                editing: false,       // an inline editor (new heading / task picker) is open
                 zoom: 2,              // index into GANTT_ZOOM
                 fit: false,           // "Zoom to fit": the whole timeline in the visible width
-                openHeads: ganttLoadOpen(), // group (heading) ids expanded to their tasks; the rest show one bar
-                colorBy: ganttLoadColorBy(), // task bars colored by 'person' (assignee) or 'project'
                 view: 'timeline',  // Task timeline or Availability grid; always opens on the timeline
+                openPeople: new Set(),  // people rows expanded to their tasks
                 weeks: Number(ganttLoadPref('ganttWeeks', ['8', '12', '26'], '12')),  // Availability: weeks shown
-                expanded: null,       // project gids opened; null = the ones with headings
-                addTo: null,          // heading id whose task picker is open
-                newHeadingFor: null,  // project gid whose "new heading" row is open
                 scrollLeft: null };   // timeline scroll, kept across re-renders
 const GANTT_ZOOM = [12, 20, 32, 48];  // px per day
-// Which Gantt groups are expanded is a per-browser view preference (localStorage), not shared.
-function ganttLoadOpen() {
-  try { return new Set(JSON.parse(localStorage.getItem('ganttOpenHeads') || '[]')); } catch (e) { return new Set(); }
-}
 // A per-browser Gantt preference from localStorage, limited to `allowed` (else `fallback`).
 function ganttLoadPref(key, allowed, fallback) {
   try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; } catch (e) { return fallback; }
 }
 function ganttSavePref(key, v) { try { localStorage.setItem(key, String(v)); } catch (e) {} }
-function ganttLoadColorBy() {
-  try { return localStorage.getItem('ganttColorBy') === 'project' ? 'project' : 'person'; } catch (e) { return 'person'; }
-}
-function ganttSaveOpen() {
-  try { localStorage.setItem('ganttOpenHeads', JSON.stringify([...gantt.openHeads])); } catch (e) {}
-}
 const GANTT_DOC = ['settings', 'gantt'];
 function ganttDay(iso, n) {
   const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
@@ -4163,6 +4149,16 @@ function ganttShiftWork(iso, n) {
   const dir = n < 0 ? -1 : 1;
   for (let k = Math.abs(n); k > 0;) { d = ganttDay(d, dir); if (ganttWorkday(d)) k--; }
   return d;
+}
+// Text color for a label on a filled bar: the page background (dark) on a light fill, the
+// normal text color on a dark one. `fill` is a #rgb / #rrggbb hex; anything else gets --text.
+function ganttInk(fill) {
+  let h = String(fill || '').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return 'var(--text)';
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? 'var(--bg)' : 'var(--text)';
 }
 // An automatic bar for a task nobody has dragged: as many work days as its remaining hours take
 // at TEAM_DAILY_HOURS a day (at least one), ending on its Asana due date — or, with no due date,
@@ -4192,39 +4188,11 @@ async function ganttApply(mut, patch) {
     return false;
   }
 }
-function ganttAddHeading(project, name) {
-  const hid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const start = isoToday(), h = { project, name, start, end: ganttDay(start, 13), tasks: {} };
-  return ganttApply(hs => { hs[hid] = JSON.parse(JSON.stringify(h)); }, () => ({ headings: { [hid]: h } }));
-}
-const ganttRename = (hid, name) =>
-  ganttApply(hs => { hs[hid].name = name; }, () => ({ headings: { [hid]: { name } } }));
-// Deleting a heading lets its tasks fall back to "not in a heading", keeping their dates.
-function ganttDelete(hid) {
-  const keep = {};
-  Object.entries(gantt.headings[hid].tasks || {}).forEach(([g, t]) => { keep[g] = { start: t.start, end: t.end }; });
-  return ganttApply((hs, lo) => { delete hs[hid]; Object.assign(lo, keep); },
-                    F => ({ headings: { [hid]: F.deleteField() }, loose: keep }));
-}
-// New dates for a heading and (optionally) some of its tasks: { gid: { start, end } }.
-const ganttSetDates = (hid, start, end, tasks) =>
-  ganttApply(hs => { hs[hid].start = start; hs[hid].end = end;
-                     Object.entries(tasks || {}).forEach(([g, t]) => Object.assign(hs[hid].tasks[g], t)); },
-             () => ({ headings: { [hid]: Object.assign({ start, end }, tasks ? { tasks } : {}) } }));
 const ganttSetTask = (hid, gid, start, end) =>
   ganttApply(hs => { Object.assign(hs[hid].tasks[gid], { start, end }); },
              () => ({ headings: { [hid]: { tasks: { [gid]: { start, end } } } } }));
 const ganttSetLoose = (gid, start, end) =>
   ganttApply((hs, lo) => { lo[gid] = { start, end }; }, () => ({ loose: { [gid]: { start, end } } }));
-// Put a task under a heading (out of any other heading, and out of the loose dates).
-function ganttAttach(hid, gid, name, start, end) {
-  const others = Object.keys(gantt.headings).filter(k => k !== hid && (gantt.headings[k].tasks || {})[gid]);
-  return ganttApply((hs, lo) => { others.forEach(k => delete hs[k].tasks[gid]); delete lo[gid];
-                                  hs[hid].tasks = hs[hid].tasks || {}; hs[hid].tasks[gid] = { start, end, name }; },
-    F => ({ loose: { [gid]: F.deleteField() },
-            headings: Object.assign({ [hid]: { tasks: { [gid]: { start, end, name } } } },
-              ...others.map(k => ({ [k]: { tasks: { [gid]: F.deleteField() } } }))) }));
-}
 // Take a task out of its heading; it keeps its dates as a loose task.
 function ganttDetach(hid, gid) {
   const t = gantt.headings[hid].tasks[gid], keep = { start: t.start, end: t.end };
@@ -4406,7 +4374,7 @@ async function renderDashboard() {
     // detached by a redraw mid-pick, and nothing shared feeds them).
     if (dashTab === 'settings' && settingsSection === 'holidays') renderTab();
     // The Gantt waits while a bar is mid-drag or an inline editor is open, then catches up.
-    if (dashTab === 'gantt' && !gantt.dragging && !gantt.editing) renderTab();
+    if (dashTab === 'gantt' && !gantt.dragging) renderTab();
   };
 
   // Wire the date-range Search button (if the current tab rendered one). Editing the date
@@ -5209,20 +5177,24 @@ async function renderDashboard() {
     projects.forEach(p => [...p.heads.flatMap(x => x.rows), ...p.loose].forEach(r => {
       const it = r.item;
       if (!it || it.left <= 0) return;
+      const who = it.assignee;
+      book[who] = book[who] || weeks.map(() => 0);
+      why[who] = why[who] || weeks.map(() => ({}));
+      const key = `${p.name} · ${it.name}`;
+      const add = (d, h) => {
+        const w = Math.floor(ganttDiff(mon0, d) / 7);
+        if (w < 0 || w >= nW) { later += h; return; }
+        book[who][w] += h;
+        why[who][w][key] = (why[who][w][key] || 0) + h;
+      };
+      // A scheduled task books exactly the hours the timeline packed into each day.
+      if (r.alloc) { Object.entries(r.alloc).forEach(([d, h]) => add(d, h)); return; }
       const days = [];
       for (let d = r.span.start > today ? r.span.start : today, k = 0; d <= r.span.end && k < 800; d = ganttDay(d, 1), k++)
         if (ganttWorkday(d)) days.push(d);
       if (!days.length) days.push(firstWork);   // overdue: all of it is due now
-      const per = it.left / days.length, who = it.assignee;
-      book[who] = book[who] || weeks.map(() => 0);
-      why[who] = why[who] || weeks.map(() => ({}));
-      days.forEach(d => {
-        const w = Math.floor(ganttDiff(mon0, d) / 7);
-        if (w < 0 || w >= nW) { later += per; return; }
-        book[who][w] += per;
-        const key = `${p.name} · ${it.name}`;
-        why[who][w][key] = (why[who][w][key] || 0) + per;
-      });
+      const per = it.left / days.length;
+      days.forEach(d => add(d, per));
     }));
     const others = Object.keys(book).filter(n => n !== 'Unassigned' && !TEAM_MEMBERS.includes(n)).sort();
     const people = [...TEAM_MEMBERS, ...others];
@@ -5269,7 +5241,7 @@ async function renderDashboard() {
     const key = `<div class="av-key">
         <span class="av-k open"><i></i>Open</span><span class="av-k mid"><i></i>Half booked</span>
         <span class="av-k full"><i></i>Nearly full</span><span class="av-k over"><i></i>Overbooked</span>
-        <span class="av-k-note">Booked = each task's remaining hours spread over its Gantt dates · capacity ${h2(TEAM_DAILY_HOURS)} h per work day${later > 0 ? ` · ${h2(later)} h booked beyond week ${nW}` : ''}</span>
+        <span class="av-k-note">Booked = each task's remaining hours as the timeline schedules them · capacity ${h2(TEAM_DAILY_HOURS)} h per work day${later > 0 ? ` · ${h2(later)} h booked beyond week ${nW}` : ''}</span>
       </div>`;
     view.innerHTML = summary + toolbar + (plan.error ? note(plan.error) : '') + key +
       `<div class="av-wrap"><table class="av">
@@ -5298,12 +5270,6 @@ async function renderDashboard() {
           <button class="btn g-tb${gantt.fit ? ' on' : ''}" id="g-fit">${icon('scan')}Zoom to fit</button>
           <button class="btn g-tb" id="g-today">${icon('calendar-days')}Today</button></span>
         <span class="tb-sep"></span>
-        <span class="tb-group"><span class="tb-label">Color by</span>
-          <select id="g-color">
-            <option value="person"${gantt.colorBy === 'person' ? ' selected' : ''}>Person</option>
-            <option value="project"${gantt.colorBy === 'project' ? ' selected' : ''}>Project</option>
-          </select></span>
-        <span class="tb-sep"></span>
         <span class="tb-group"><span class="tb-label">Rows</span>
           <button class="btn g-tb" id="g-expand">${icon('chevrons-up-down')}Expand all</button>
           <button class="btn g-tb" id="g-collapse">${icon('chevrons-down-up')}Collapse all</button></span>`}
@@ -5328,16 +5294,49 @@ async function renderDashboard() {
       return;
     }
 
-    // Open tasks by gid, with rolled-up hours.
-    const items = {};
+    // The work items are Team Capacity · Estimated's own rows (teamData.breakdown): every task AND
+    // subtask under its own assignee, due in the sidebar's date range (a subtask with no due date
+    // takes its parent's), through that tab's status filter — so each person's Left here is the
+    // same "remaining" as their bar there (Σ estimated − Σ actual). Time logged past an estimate,
+    // or on an unestimated item, has no hours left of its own; it's netted against the person's
+    // other open items (same project first) so the totals still agree. Anything else open —
+    // due outside the range, or with no due date — is left off the chart, grouped or not.
+    const items = {}, outOfRange = new Set(), carveNames = new Set();
+    const boardGid = {};
+    (estData || []).forEach(w => { boardGid[w.name] = w.gid; });
+    const inWin = due => !!due && due >= dateStart && due <= dateEnd;
+    Object.entries((teamData && teamData.breakdown) || {}).forEach(([who, entries]) => {
+      const rows = [];
+      (entries || []).forEach(e => (e.tasks || []).forEach(t => {
+        if (!inWin(t.due) || !teamStatusOn(t.status)) return;
+        // A carve-out (Update Tuesday, Support Tickets, …) is its own project here, as on Team
+        // Capacity: id 'carve:<name>'. Everything else stays under its Asana board.
+        const board = e.project && e.project !== e.board ? 'carve:' + e.project : (boardGid[e.board] || '');
+        if (board.startsWith('carve:')) carveNames.add(e.project);
+        rows.push({ t, board, raw: (t.estimated || 0) - (t.actual || 0) });
+      }));
+      const pos = rows.filter(r => r.raw > 0);
+      const payFrom = (list, amount) => {
+        list.slice().sort((a, b) => b.raw - a.raw).forEach(r => {
+          const k = Math.min(r.raw, amount); r.raw -= k; amount -= k; });
+        return amount;
+      };
+      const debt = {};
+      rows.forEach(r => { if (r.raw < 0) debt[r.board] = (debt[r.board] || 0) - r.raw; });
+      const rest = Object.entries(debt).reduce((a, [b, amt]) => a + payFrom(pos.filter(r => r.board === b), amt), 0);
+      if (rest > 0) payFrom(pos, rest);
+      rows.forEach(({ t, board, raw }) => {
+        if (!(t.estimated > 0)) return;
+        items[t.gid] = { gid: t.gid, name: t.name, assignee: who, due: t.due, project: board,
+                         est: r2(t.estimated), act: r2(t.actual || 0), left: r2(Math.max(0, raw)),
+                         // Only assigned work is pulled in (listed, or offered under + Task).
+                         assigned: who !== 'Unassigned' };
+      });
+    });
+    // Open work the chart knows of but isn't showing (a group keeps it hidden, not "gone").
     auditDetails.forEach(d => (d.tasks || []).forEach(t => {
-      const subs = t.subtasks || [];
-      const est = r2(t.hours + subs.reduce((a, x) => a + x.hours, 0));
-      const act = r2(t.actual + subs.reduce((a, x) => a + x.actual, 0));
-      items[t.gid] = { gid: t.gid, name: t.name, assignee: t.assignee, due: t.due, project: d.gid,
-                       est, act, left: r2(Math.max(0, est - act)),
-                       // Only assigned tasks are pulled in (listed, or offered under + Task).
-                       assigned: t.assignee !== 'Unassigned' };
+      if (!items[t.gid]) outOfRange.add(t.gid);
+      (t.subtasks || []).forEach(s => { if (!items[s.gid]) outOfRange.add(s.gid); });
     }));
     const H = gantt.headings, L = gantt.loose || {};
     const inHeading = new Set(Object.values(H).flatMap(h => Object.keys(h.tasks || {})));
@@ -5346,19 +5345,24 @@ async function renderDashboard() {
     const looseSpan = it => L[it.gid] ? { start: L[it.gid].start, end: L[it.gid].end } : ganttAutoSpan(it);
     const nameOf = r => r.item ? r.item.name : (r.plan.name || 'Task');
     const byStart = (a, b) => a.span.start.localeCompare(b.span.start) || nameOf(a).localeCompare(nameOf(b));
+    // due = the latest Asana due date among the rows (what a project / group row shows).
     const sumOf = rs => rs.reduce((a, r) => r.item
-      ? { est: a.est + r.item.est, act: a.act + r.item.act, left: a.left + r.item.left } : a, { est: 0, act: 0, left: 0 });
+      ? { est: a.est + r.item.est, act: a.act + r.item.act, left: a.left + r.item.left,
+          due: r.item.due && (!a.due || r.item.due > a.due) ? r.item.due : a.due } : a, { est: 0, act: 0, left: 0, due: '' });
     const spanOf = rs => rs.length ? { start: rs.map(r => r.span.start).sort()[0], end: rs.map(r => r.span.end).sort().pop() } : null;
 
-    // Projects as Team Capacity · Estimated sees them, keeping those with open estimated work
-    // or a heading.
-    const projects = estData.filter(w => !isArchived(w) && !teamCapacityExcluded(w.gid, w.name)).map(w => {
+    // Projects as Team Capacity · Estimated sees them — its carve-outs as projects of their own —
+    // keeping those with open estimated work or a heading.
+    const projSrc = [...estData.filter(w => !isArchived(w) && !teamCapacityExcluded(w.gid, w.name)),
+                     ...[...carveNames].map(n => ({ gid: 'carve:' + n, name: n }))];
+    const projects = projSrc.map(w => {
       const heads = headingsOf(w.gid).map(([hid, h]) => {
-        const rows = Object.entries(h.tasks || {}).map(([g, t]) =>
+        const rows = Object.entries(h.tasks || {}).filter(([g]) => !outOfRange.has(g)).map(([g, t]) =>
           ({ gid: g, plan: t, item: items[g], span: { start: t.start, end: t.end } })).sort(byStart);
         const span = spanOf(rows) || { start: h.start, end: h.end };
-        return { hid, h, rows, span, st: sumOf(rows) };
-      }).sort((a, b) => a.span.start.localeCompare(b.span.start) || a.h.name.localeCompare(b.h.name));
+        return { hid, h, rows, span, st: sumOf(rows), hiddenAll: !rows.length && Object.keys(h.tasks || {}).length > 0 };
+      }).filter(x => !x.hiddenAll)   // a group whose tasks are all due outside the range
+        .sort((a, b) => a.span.start.localeCompare(b.span.start) || a.h.name.localeCompare(b.h.name));
       const loose = Object.values(items).filter(it => it.project === w.gid && it.est > 0 && it.assigned && !inHeading.has(it.gid))
         .map(it => ({ gid: it.gid, plan: null, item: it, span: looseSpan(it) })).sort(byStart);
       const all = [...heads.map(x => ({ span: x.span })), ...loose];
@@ -5366,13 +5370,87 @@ async function renderDashboard() {
       return { gid: w.gid, name: w.name, heads, loose, st, span: spanOf(all) };
     }).filter(p => p.heads.length || p.loose.length)
       .sort((a, b) => b.st.left - a.st.left || a.name.localeCompare(b.name));
-    if (gantt.expanded === null) gantt.expanded = new Set(projects.filter(p => p.heads.length).map(p => p.gid));
+
+    // What's physically possible: each person works TEAM_DAILY_HOURS a work day, one stretch of
+    // work after another — never more. Their open tasks are packed into those hours from today on,
+    // in order of the date they may start (a dragged bar's start; undragged = today), then pinned
+    // before unpinned, then earliest due date. A task takes its remaining hours from whatever is
+    // still free on each work day, so a bar's length comes from its hours, and dragging one only
+    // sets the earliest it can start — the person's other work flows around it. `late` = it can't
+    // finish by its Asana due date. `alloc` = { day: hours } (what Availability books).
+    // Unassigned, fully-burned and no-longer-open tasks keep their plain bars.
+    const schedOf = {};
+    (() => {
+      const first = ganttWorkdays(isoToday(), 1, 1), byWho = {};
+      let seqN = 0;
+      projects.forEach(p => [...p.heads.flatMap(x => x.rows), ...p.loose].forEach(r => {
+        if (!r.item || r.item.left <= 0 || r.item.assignee === 'Unassigned') return;
+        const pin = r.plan ? r.plan.start : (L[r.gid] && L[r.gid].start);
+        r.pinned = !!pin;
+        r.want = pin && pin > first ? ganttWorkdays(pin, 1, 1) : first;
+        (byWho[r.item.assignee] = byWho[r.item.assignee] || []).push(r);
+      }));
+      Object.values(byWho).forEach(list => {
+        // One project at a time: a person finishes their tasks on one project before starting the
+        // next. Projects queue by their earliest allowed start, then earliest due date; tasks within
+        // a project by the same rule.
+        const blk = {};
+        list.forEach(r => {
+          const b = blk[r.item.project] = blk[r.item.project] || { want: r.want, due: r.item.due || '9999' };
+          if (r.want < b.want) b.want = r.want;
+          if ((r.item.due || '9999') < b.due) b.due = r.item.due || '9999';
+        });
+        const projName = g => (projects.find(p => p.gid === g) || {}).name || '';
+        list.sort((a, b) => {
+          const A = blk[a.item.project], B = blk[b.item.project];
+          return A.want.localeCompare(B.want) || A.due.localeCompare(B.due) ||
+            (a.item.project === b.item.project ? 0 : projName(a.item.project).localeCompare(projName(b.item.project))) ||
+            a.want.localeCompare(b.want) || (b.pinned - a.pinned) ||
+            (a.item.due || '9999').localeCompare(b.item.due || '9999') || a.item.name.localeCompare(b.item.name);
+        });
+        // Strictly in that order: a task starts where the previous one ended (sharing that day's
+        // leftover hours), or later if it was dragged later — never back-filling an earlier gap,
+        // which would put the person on two projects at once.
+        const used = {};
+        let cursor = first;
+        list.forEach(r => {
+          r.seq = seqN++;   // schedule order (People rows lay blocks out in it)
+          let need = r.item.left, start = null, end = null;
+          const alloc = {};
+          for (let d = r.want > cursor ? r.want : cursor, k = 0; need > 1e-6 && k < 3000; d = ganttDay(d, 1), k++) {
+            if (!ganttWorkday(d)) continue;
+            const free = TEAM_DAILY_HOURS - (used[d] || 0);
+            if (free <= 1e-6) continue;
+            const take = Math.min(free, need);
+            used[d] = (used[d] || 0) + take; alloc[d] = take; need -= take;
+            if (!start) start = d;
+            end = d;
+          }
+          r.span = { start, end, auto: !r.pinned, nodue: !r.item.due, late: !!r.item.due && end > r.item.due };
+          r.alloc = alloc;
+          schedOf[r.gid] = r.span;
+          if (end) cursor = end;
+        });
+      });
+      // Groups and projects span their (re-scheduled) tasks.
+      projects.forEach(p => {
+        p.heads.forEach(x => { x.rows.sort(byStart); x.span = spanOf(x.rows) || { start: x.h.start, end: x.h.end }; });
+        p.heads.sort((a, b) => a.span.start.localeCompare(b.span.start) || a.h.name.localeCompare(b.h.name));
+        p.loose.sort(byStart);
+        p.span = spanOf([...p.heads.map(x => ({ span: x.span })), ...p.loose]);
+        p.late = [...p.heads.flatMap(x => x.rows), ...p.loose].filter(r => r.span.late).length;
+      });
+    })();
+    // A task's bar as drawn (scheduled, else its saved / automatic dates).
+    const shownSpan = (gid, fallback) => schedOf[gid] || fallback;
+
     if (gantt.view === 'avail') { renderAvailability(projects); return; }
 
     // The timeline: a week before the earliest bar (or today), Monday-aligned, to at least ten
     // weeks out and two weeks past the last bar.
     const today = isoToday(), dates = [today];
     projects.forEach(p => { if (p.span) dates.push(p.span.start, p.span.end); });
+    dates.push(dateEnd);   // the free stretches run to the end of the range
     const sorted = dates.filter(Boolean).sort();
     let t0 = ganttDay([sorted[0], ganttDay(today, -7)].sort()[0], -7);
     t0 = ganttDay(t0, -((new Date(t0 + 'T00:00:00Z').getUTCDay() + 6) % 7));   // back to Monday
@@ -5392,13 +5470,12 @@ async function renderDashboard() {
     };
     const nDays = workCols.length;
     // Zoom to fit: the whole timeline across the visible width (less the label column).
-    const fitW = Math.max(4, ((view.clientWidth || 1200) - 460 - 4) / nDays);
+    const fitW = Math.max(4, ((view.clientWidth || 1200) - 520 - 4) / nDays);
     const dayW = gantt.fit ? fitW : GANTT_ZOOM[gantt.zoom];
     const W = nDays * dayW;
     const X = iso => colAt(iso, 1) * dayW;
     const wid = s => Math.max(1, colAt(s.end, -1) - colAt(s.start, 1) + 1) * dayW;
     const pctOf = (a, b) => b > 0 ? Math.min(100, a / b * 100) : 0;
-    const perDay = (left, s) => { const n = workdayProgress(s.start, s.end).total; return n ? left / n : 0; };
 
     // Header: a week label over its work days, then day numbers. Weeks start at their first work
     // day (a Monday holiday moves it to Tuesday); a stronger line marks each week in the grid.
@@ -5417,111 +5494,134 @@ async function renderDashboard() {
     // Today: its whole column is tinted and a labelled line runs down the middle (on a weekend
     // or holiday, the next work day).
     shade += `<i class="g-today-col" style="left:${todayCol * dayW}px;width:${dayW}px"></i>`;
-    const cols = (est, left) => `<span class="g-col">${h2(est)}</span><span class="g-col g-left">${h2(left)}</span>`;
-    const noCols = '<span class="g-col"></span><span class="g-col"></span>';
-    const handles = '<b class="g-hdl l"></b><b class="g-hdl r"></b>';
+    // Due shows red once it has passed on work that still has hours left.
+    const dueCol = (due, left) => `<span class="g-col g-duecol${due && due < today && left > 0 ? ' neg' : ''}"${due ? ` title="Due ${escA(fmtDate(due))}"` : ''}>${due ? esc(shortDate(due)) : '—'}</span>`;
+    const cols = (est, left, due) => `${dueCol(due, left)}<span class="g-col">${h2(est)}</span><span class="g-col g-left">${h2(left)}</span>`;
+    const noCols = '<span class="g-col g-duecol"></span><span class="g-col"></span><span class="g-col"></span>';
     const track = inner => `<div class="g-track" style="width:${W}px">${inner || ''}</div>`;
-    // One task row. hid = its heading (null for a loose task).
-    // By person, a task bar takes its assignee's color (the one every per-person chart uses);
-    // project and group bars keep the project's color, since they mix several people.
-    const byPerson = gantt.colorBy === 'person';
-    const peopleSeen = new Set();
-    const taskRow = (r, hid, projColor) => {
+    // One task row under a person: the project's color, the project as its sub-label. hid = the
+    // group it was put in (older plans), which the ✕ takes it out of.
+    const taskRow = (r, hid, color, sub) => {
       const { gid, item, span } = r, name = nameOf(r);
-      const color = byPerson && item ? personColor(item.assignee) : projColor;
-      if (item) peopleSeen.add(item.assignee);
-      const tip = `${name} · ${rangeLabel(span.start, span.end)}${span.auto ? ' (automatic)' : ''}` +
-        (item ? ` · ${h2(item.est)} h est · ${h2(item.left)} h left` : '') + (span.nodue ? ' · no due date in Asana' : '');
+      const tip = `${name} · ${rangeLabel(span.start, span.end)}${span.auto ? ' (scheduled automatically)' : ' (dragged start)'}` +
+        (item ? ` · ${h2(item.est)} h est · ${h2(item.left)} h left at ${h2(TEAM_DAILY_HOURS)} h/day` : '') +
+        (span.late ? ` · finishes after its due date (${fmtDate(item.due)})` : '') + (span.nodue ? ' · no due date in Asana' : '');
       return `<div class="g-row g-task-row${item ? '' : ' gone'}">
-        <div class="g-label lvl2 g-drag" draggable="true" data-drag-gid="${gid}" data-drag-hid="${hid || ''}" data-proj="${item ? item.project : ''}"
-             title="Drag onto a group to move it there">${icon('grip-vertical', 'g-grip')}<span class="g-name" title="${escA(name)}">${taskLink(gid, name)}</span>
-          <span class="g-who">${item ? `${byPerson ? `<i class="dt-dot" style="background:${personColor(item.assignee)}"></i>` : ''}${esc(item.assignee)}` : 'done or no longer open'}</span>
-          ${hid ? `<button class="g-act" data-act="rm-t" data-hid="${hid}" data-gid="${gid}" title="Take out of this group">✕</button>` : ''}
-          ${item ? cols(item.est, item.left) : noCols}</div>
-        ${track(`<div class="g-bar g-t${span.auto ? ' auto' : ''}${span.nodue ? ' nodue' : ''}" data-gid="${gid}"${hid ? ` data-hid="${hid}"` : ''}
+        <div class="g-label lvl2"><span class="g-name" title="${escA(name)}">${taskLink(gid, name)}</span>
+          <span class="g-who">${item ? esc(sub) : 'done or no longer open'}</span>
+          ${hid ? `<button class="g-act" data-act="rm-t" data-hid="${hid}" data-gid="${gid}" title="Take out of its group">✕</button>` : ''}
+          ${item ? cols(item.est, item.left, item.due) : noCols}</div>
+        ${track(`<div class="g-bar g-t${span.auto ? ' auto' : ''}${span.nodue ? ' nodue' : ''}${span.late ? ' late' : ''}" data-gid="${gid}"${hid ? ` data-hid="${hid}"` : ''}
                style="left:${X(span.start)}px;width:${wid(span)}px;background:${color}" title="${escA(tip)}">
             ${item ? `<i class="g-prog" style="width:${pctOf(item.act, item.est).toFixed(0)}%"></i>` : ''}
-            ${item && wid(span) >= 90 ? `<span class="g-txt">${h2(item.left)} h left</span>` : ''}${handles}</div>
+            ${item && wid(span) >= 90 ? `<span class="g-txt">${h2(item.left)} h left</span>` : ''}</div>
           ${item && item.due && item.due !== span.end ? `<i class="g-due" style="left:${X(item.due) + dayW / 2}px" title="Asana due ${escA(fmtDate(item.due))}"></i>` : ''}`)}
         </div>`;
     };
 
-    let rows = '', nTask = 0, nNoDue = 0, totEst = 0, totLeft = 0;
-    projects.forEach(p => {
-      const color = projectColor(p.name), open = gantt.expanded.has(p.gid);
-      const count = p.heads.reduce((a, x) => a + x.rows.length, 0) + p.loose.length;
-      nTask += count; totEst += p.st.est; totLeft += p.st.left;
-      nNoDue += p.loose.filter(r => r.span.nodue).length;
-      rows += `<div class="g-row g-proj" data-drop-proj="${p.gid}">
-        <div class="g-label"><button class="g-tog" data-act="tog" data-proj="${p.gid}" title="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>
-          <i class="dt-dot" style="background:${color}"></i><span class="g-name" title="${escA(p.name)}">${esc(p.name)}</span>
-          <span class="g-who">${plural(count, 'task')}</span>
-          <button class="g-act show" data-act="add-h" data-proj="${p.gid}">+ Group</button>${cols(p.st.est, p.st.left)}</div>
-        ${track(p.span ? `<div class="g-sum" style="left:${X(p.span.start)}px;width:${wid(p.span)}px;background:${color}"
-               title="${escA(`${p.name} · ${rangeLabel(p.span.start, p.span.end)} · ${h2(p.st.act)} of ${h2(p.st.est)} h logged`)}">
-            <i class="g-prog" style="width:${pctOf(p.st.act, p.st.est).toFixed(0)}%"></i>
-            ${wid(p.span) >= 110 ? `<span class="g-txt">${h2(p.st.left)} h left</span>` : ''}</div>` : '')}
-      </div>`;
-      if (gantt.newHeadingFor === p.gid) rows += `<div class="g-row g-edit-row">
-        <div class="g-label lvl1"><input id="g-new-h" class="g-input" placeholder="Group name, e.g. Trickle Marketing" maxlength="80">
-          <button class="btn" id="g-new-ok">Add</button><button class="btn" id="g-new-cancel">Cancel</button></div>
-        ${track()}</div>`;
-      if (!open) return;
-      p.heads.forEach(({ hid, h, rows: trs, span, st }) => {
-        const pd = perDay(st.left, span), empty = !trs.length, hOpen = gantt.openHeads.has(hid);
-        rows += `<div class="g-row g-head-row" data-drop-hid="${hid}" data-drop-proj="${p.gid}">
-          <div class="g-label lvl1"><button class="g-tog" data-act="tog-h" data-hid="${hid}" title="${hOpen ? 'Collapse' : 'Show its tasks'}">${hOpen ? '▾' : '▸'}</button>
-            <span class="g-name" title="${escA(h.name)}">${esc(h.name)}</span>
-            <span class="g-who">${plural(trs.length, 'task')}</span>
-            <button class="g-act" data-act="add-t" data-hid="${hid}">+ Task</button>
-            <button class="g-act" data-act="ren-h" data-hid="${hid}" title="Rename">✎</button>
-            <button class="g-act" data-act="del-h" data-hid="${hid}" title="Delete group (its tasks stay on the chart)">✕</button>${cols(st.est, st.left)}</div>
-          ${track(`<div class="g-bar g-h" data-hid="${hid}" style="left:${X(span.start)}px;width:${wid(span)}px;background:${color}"
-                 title="${escA(`${h.name} · ${rangeLabel(span.start, span.end)} · ${h2(st.left)} h left · ${h2(pd)} h per work day`)}">
-              <i class="g-prog" style="width:${pctOf(st.act, st.est).toFixed(0)}%"></i>
-              ${wid(span) >= 130 ? `<span class="g-txt">${h2(st.left)} h left · ${h2(pd)} h/day</span>` : ''}${empty ? handles : ''}</div>`)}
-          </div>`;
-        if (gantt.addTo === hid) {
-          const opts = Object.values(items).filter(it => it.project === p.gid && it.assigned && !inHeading.has(it.gid))
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map(it => `<option value="${it.gid}">${esc(it.name)} · ${esc(it.assignee)} · ${h2(it.est)} h</option>`).join('');
-          rows += `<div class="g-row g-edit-row">
-            <div class="g-label lvl2">${opts
-              ? `<select id="g-pick" class="g-input"><option value="">Choose a task…</option>${opts}</select>
-                 <button class="btn" id="g-pick-ok">Add</button>`
-              : '<span class="g-name muted">Every open task on this board is already under a heading.</span>'}
-              <button class="btn" id="g-pick-cancel">Cancel</button></div>
-            ${track()}</div>`;
-        }
-        if (!hOpen) return;
-        trs.forEach(r => { rows += taskRow(r, hid, color); });
-        if (empty) rows += `<div class="g-row g-task-row"><div class="g-label lvl2"><span class="g-name muted">No tasks yet — drag one here, or use + Task.</span></div>${track()}</div>`;
+    let rows = '';
+    const totLeft = projects.reduce((a, p) => a + p.st.left, 0);
+    const nLate = projects.reduce((a, p) => a + p.late, 0);
+
+    // People rows — where there's room to slot work in. One row per person: their scheduled work as
+    // project blocks (in the order they'll do it, one project at a time), then dashed "free" bars
+    // over every stretch of work days, today → end of the date range, with hours to spare at
+    // TEAM_DAILY_HOURS a day. Expanding a person lists their tasks (still draggable).
+    let peopleStats;
+    {
+      const hidOf = {}, projOf = {};
+      projects.forEach(p => {
+        p.heads.forEach(x => x.rows.forEach(r => { hidOf[r.gid] = x.hid; projOf[r.gid] = p; }));
+        p.loose.forEach(r => { projOf[r.gid] = p; });
       });
-      if (p.loose.length) {
-        if (p.heads.length) {
-          const ls = sumOf(p.loose);
-          rows += `<div class="g-row g-head-row g-other" data-drop-proj="${p.gid}"><div class="g-label lvl1"><span class="g-name">Not in a group</span>${cols(ls.est, ls.left)}</div>${track()}</div>`;
+      const who = {};
+      projects.flatMap(p => [...p.heads.flatMap(x => x.rows), ...p.loose]).filter(r => r.item)
+        .forEach(r => (who[r.item.assignee] = who[r.item.assignee] || []).push(r));
+      const names = [...TEAM_MEMBERS,
+        ...Object.keys(who).filter(n => n !== 'Unassigned' && !TEAM_MEMBERS.includes(n)).sort(),
+        ...(who.Unassigned ? ['Unassigned'] : [])];
+      const first = ganttWorkdays(today, 1, 1), win = [];
+      for (let d = first, k = 0; d <= dateEnd && k < 800; d = ganttDay(d, 1), k++) if (ganttWorkday(d)) win.push(d);
+      let totCap = 0, totBooked = 0, earliest = null;
+      names.forEach(n => {
+        const rs = (who[n] || []).slice().sort(byStart), isUn = n === 'Unassigned';
+        const used = {};
+        rs.forEach(r => Object.entries(r.alloc || {}).forEach(([d, h]) => { used[d] = (used[d] || 0) + h; }));
+        const st = sumOf(rs), spare = d => Math.max(0, TEAM_DAILY_HOURS - (used[d] || 0));
+        const cap = isUn ? 0 : win.length * TEAM_DAILY_HOURS;
+        const booked = win.reduce((a, d) => a + (used[d] || 0), 0), free = Math.max(0, cap - booked);
+        // First work day with at least an hour spare (searching past the range if need be).
+        let freeFrom = null;
+        for (let d = first, k = 0; k < 800; d = ganttDay(d, 1), k++) if (ganttWorkday(d) && spare(d) >= 1) { freeFrom = d; break; }
+        if (!isUn) { totCap += cap; totBooked += booked; if (freeFrom && (!earliest || freeFrom < earliest.d)) earliest = { d: freeFrom, n }; }
+        // Bars are placed by the hour, not the whole day: a column is TEAM_DAILY_HOURS wide, so a
+        // task that takes the last 2 h of a day fills the last third of it and the next task picks
+        // up right where it ends — blocks sit end to end and never cover each other.
+        const px = (d, h) => X(d) + h / TEAM_DAILY_HOURS * dayW;
+        const fill = {};   // hours placed so far per day, walking the schedule in order
+        const placed = rs.filter(r => r.alloc && Object.keys(r.alloc).length).sort((a, b) => a.seq - b.seq).map(r => {
+          const days = Object.keys(r.alloc).sort(), d0 = days[0], d1 = days[days.length - 1];
+          const x0 = px(d0, fill[d0] || 0);
+          days.forEach(d => { fill[d] = (fill[d] || 0) + r.alloc[d]; });
+          return { r, p: projOf[r.gid], x0, x1: px(d1, fill[d1]), start: d0, end: d1 };
+        });
+        // Blocks: consecutive scheduled tasks on the same project merge into one bar.
+        const blocks = [];
+        placed.forEach(({ r, p, x0, x1, start, end }) => {
+          const last = blocks[blocks.length - 1];
+          if (last && last.gid === p.gid && x0 - last.x1 < 1) {
+            last.x1 = x1; last.end = end; last.left += r.item.left; last.n++; last.late = last.late || r.span.late;
+          } else blocks.push({ gid: p.gid, name: p.name, x0, x1, start, end, left: r.item.left, n: 1, late: r.span.late });
+        });
+        // Free stretches: from where the booked hours stop on a day to the end of it, running on
+        // through days that are wholly free; a day with work at its start begins a new stretch.
+        const frees = [];
+        if (!isUn) win.forEach(d => {
+          const s = spare(d);
+          if (s < 1) return;
+          const last = frees[frees.length - 1], booked = used[d] || 0;
+          if (last && !booked && ganttWorkdays(ganttDay(last.end, 1), 1, 1) === d) { last.end = d; last.h += s; last.x1 = X(d) + dayW; }
+          else frees.push({ start: d, end: d, h: s, x0: px(d, booked), x1: X(d) + dayW });
+        });
+        const open = gantt.openPeople.has(n);
+        const whoText = isUn ? 'not on anyone’s plate' : !win.length ? 'range has ended' : free < 1 ? 'fully booked' : `${h2(free)} h free · from ${shortDate(freeFrom)}`;
+        rows += `<div class="g-row g-proj g-person">
+          <div class="g-label"><button class="g-tog" data-act="tog-p" data-person="${escA(n)}" title="${open ? 'Collapse' : 'Show their tasks'}">${open ? '▾' : '▸'}</button>
+            <i class="dt-dot" style="background:${personColor(n)}"></i><span class="g-name" title="${escA(n)}">${esc(n)}</span>
+            <span class="g-who${!isUn && free >= 1 ? ' g-has-free' : ''}">${whoText}</span>${cols(st.est, st.left, st.due)}</div>
+          ${track(   // free first, so a hand-off day's block sits on top of it
+            frees.map(f => { const w = f.x1 - f.x0;
+              return `<div class="g-free" style="left:${f.x0}px;width:${w}px"
+                 title="${escA(`${n} · ${rangeLabel(f.start, f.end)} · ${h2(f.h)} h free`)}">
+                 ${w >= 34 ? `<span>${w >= 70 ? h2(f.h) + ' h free' : h2(f.h)}</span>` : ''}</div>`; }).join('') +
+            blocks.map(b => { const w = b.x1 - b.x0, bg = projectColor(b.name);
+              return `<div class="g-blk${b.late ? ' late' : ''}" style="left:${b.x0}px;width:${w}px;background:${bg};color:${ganttInk(bg)}"
+                 title="${escA(`${n} · ${b.name} · ${rangeLabel(b.start, b.end)} · ${plural(b.n, 'task')} · ${h2(b.left)} h left${b.late ? ' · finishes after a due date' : ''}`)}">
+                 ${w >= 28 ? `<span>${esc(b.name)}</span>` : ''}</div>`; }).join(''))}
+        </div>`;
+        if (open) {
+          rs.forEach(r => { const p = projOf[r.gid];
+            rows += taskRow(r, hidOf[r.gid] || null, projectColor(p.name), p.name); });
+          if (!rs.length) rows += `<div class="g-row g-task-row"><div class="g-label lvl2"><span class="g-name muted">No open tasks due in this range.</span></div>${track()}</div>`;
         }
-        p.loose.forEach(r => { rows += taskRow(r, null, color); });
-      }
-    });
+      });
+      peopleStats = { totCap, totBooked, earliest };
+    }
 
     const summary = summaryBar([
-      { n: projects.length, l: 'Projects' },
-      { n: nTask, l: 'Tasks' },
-      { n: h2(totEst) + ' h', l: 'Estimated' },
+      { n: h2(Math.max(0, peopleStats.totCap - peopleStats.totBooked)) + ' h', l: `Free by ${shortDate(dateEnd)}` },
+      { n: peopleStats.earliest ? shortDate(peopleStats.earliest.d) : '—', l: peopleStats.earliest ? `Next opening · ${peopleStats.earliest.n}` : 'Next opening' },
+      { n: (peopleStats.totCap ? (peopleStats.totBooked / peopleStats.totCap * 100).toFixed(0) : '0') + '%', l: 'Booked to range end' },
       { n: h2(totLeft) + ' h', l: 'Remaining' },
-      { n: nNoDue, l: 'No due date' },
+      { n: nLate, l: 'Finish after due', neg: nLate > 0 },
     ], 'est');
-    // Everyone with a task on the chart, collapsed rows included.
-    projects.forEach(p => [...p.heads.flatMap(x => x.rows), ...p.loose].forEach(r => { if (r.item) peopleSeen.add(r.item.assignee); }));
-    const legend = byPerson && peopleSeen.size ? `<div class="g-legend">${[...peopleSeen]
-        .sort((a, b) => a === 'Unassigned' ? 1 : b === 'Unassigned' ? -1 : a.localeCompare(b))
-        .map(n => `<span class="g-leg"><i style="background:${personColor(n)}"></i>${esc(n)}</span>`).join('')}</div>` : '';
+    const legend = `<div class="g-legend">${projects.slice().sort((a, b) => a.name.localeCompare(b.name))
+        .map(p => `<span class="g-leg"><i style="background:${projectColor(p.name)}"></i>${esc(p.name)}</span>`).join('')}
+        <span class="g-leg"><i class="g-leg-free"></i>Free</span></div>`;
     view.innerHTML = summary + toolbar + errHtml + legend +
       (projects.length ? `<div class="gantt g-editable" id="gantt">
         <div class="g-row g-header">
-          <div class="g-label"><span class="g-name">Project / group / task</span><span class="g-col">Est.</span><span class="g-col">Left</span></div>
+          <div class="g-label"><span class="g-name">Person / task</span><span class="g-col g-duecol">Due</span><span class="g-col">Est.</span><span class="g-col">Left</span></div>
           <div class="g-scale" style="width:${W}px"><div class="g-weeks">${weeks}</div><div class="g-days">${days}</div>
             <span class="g-now-tag" style="left:${todayCol * dayW + dayW / 2}px">Today</span></div>
         </div>
@@ -5530,7 +5630,7 @@ async function renderDashboard() {
           ${rows}
         </div>
       </div>`
-      : note('No open estimated tasks.'));
+      : note(`No open estimated tasks due in ${rangeLabel(dateStart, dateEnd)}.`));
     planWire(view); wireView();
     const box = document.getElementById('gantt');
     if (!box) return;
@@ -5546,150 +5646,48 @@ async function renderDashboard() {
     const nearOut = () => Math.max(0, GANTT_ZOOM.map(z => z < dayW).lastIndexOf(true));
     document.getElementById('g-zout').onclick = () => rezoom(gantt.fit ? nearOut() : gantt.zoom - 1);
     document.getElementById('g-zin').onclick = () => rezoom(gantt.fit ? nearIn() : gantt.zoom + 1);
-    document.getElementById('g-color').onchange = e => {
-      gantt.colorBy = e.target.value === 'project' ? 'project' : 'person';
-      try { localStorage.setItem('ganttColorBy', gantt.colorBy); } catch (er) {}
-      renderGantt();
-    };
     document.getElementById('g-fit').onclick = () => { gantt.fit = !gantt.fit; gantt.scrollLeft = 0; renderGantt(); };
     document.getElementById('g-today').onclick = () => { box.scrollLeft = Math.max(0, X(today) - 5 * dayW); };
     document.getElementById('g-expand').onclick = () => {
-      gantt.expanded = new Set(projects.map(p => p.gid));
-      gantt.openHeads = new Set(projects.flatMap(p => p.heads.map(x => x.hid))); ganttSaveOpen(); renderGantt(); };
-    document.getElementById('g-collapse').onclick = () => {
-      gantt.expanded = new Set(); gantt.openHeads = new Set(); ganttSaveOpen(); renderGantt(); };
+      gantt.openPeople = new Set([...TEAM_MEMBERS, 'Unassigned',
+        ...projects.flatMap(p => [...p.heads.flatMap(x => x.rows), ...p.loose]).filter(r => r.item).map(r => r.item.assignee)]);
+      renderGantt();
+    };
+    document.getElementById('g-collapse').onclick = () => { gantt.openPeople = new Set(); renderGantt(); };
 
-    const closeEditors = () => { gantt.addTo = null; gantt.newHeadingFor = null; gantt.editing = false; renderGantt(); };
     box.onclick = e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act, hid = b.dataset.hid;
-      if (act === 'tog') {
-        const g = b.dataset.proj;
-        if (gantt.expanded.has(g)) gantt.expanded.delete(g); else gantt.expanded.add(g);
+      if (act === 'tog-p') {
+        const n = b.dataset.person;
+        if (gantt.openPeople.has(n)) gantt.openPeople.delete(n); else gantt.openPeople.add(n);
         renderGantt();
-      } else if (act === 'tog-h') {
-        if (gantt.openHeads.has(hid)) gantt.openHeads.delete(hid); else gantt.openHeads.add(hid);
-        ganttSaveOpen(); renderGantt();
-      } else if (act === 'add-h') {
-        gantt.newHeadingFor = b.dataset.proj; gantt.addTo = null; gantt.editing = true;
-        gantt.expanded.add(b.dataset.proj); renderGantt();
-      } else if (act === 'add-t') {
-        gantt.addTo = hid; gantt.newHeadingFor = null; gantt.editing = true; renderGantt();
-      } else if (act === 'ren-h') {
-        const name = (prompt('Rename heading', H[hid].name) || '').trim();
-        if (name && name !== H[hid].name) ganttRename(hid, name.slice(0, 80));
-      } else if (act === 'del-h') {
-        if (confirm(`Delete the heading "${H[hid].name}"? Its tasks stay on the chart with their dates.`)) ganttDelete(hid);
       } else if (act === 'rm-t') {
         ganttDetach(hid, b.dataset.gid);
       }
     };
-    const nh = document.getElementById('g-new-h');
-    if (nh) {
-      nh.focus();
-      const add = () => {
-        const v = nh.value.trim(), proj = gantt.newHeadingFor;
-        gantt.newHeadingFor = null; gantt.editing = false;
-        if (v) ganttAddHeading(proj, v.slice(0, 80)); else renderGantt();
-      };
-      document.getElementById('g-new-ok').onclick = add;
-      document.getElementById('g-new-cancel').onclick = closeEditors;
-      nh.onkeydown = e => { if (e.key === 'Enter') add(); if (e.key === 'Escape') closeEditors(); };
-    }
-    const pc = document.getElementById('g-pick-cancel');
-    if (pc) pc.onclick = closeEditors;
-    const pk = document.getElementById('g-pick'), pok = document.getElementById('g-pick-ok');
-    if (pk && pok) pok.onclick = () => {
-      const it = items[pk.value], hid = gantt.addTo;
-      if (!it || !H[hid]) return;
-      // It keeps the bar it already had (dragged or automatic).
-      const s = looseSpan(it);
-      gantt.addTo = null; gantt.editing = false;
-      ganttAttach(hid, it.gid, it.name, s.start, s.end);
-    };
-
-    // (timeline wiring continues below)
-    // Grouping: drag a task's row (its label) onto a group row of the same project to move it into
-    // that group, or onto the project / "Not in a group" row to take it out. It keeps its bar.
-    // Saved to the shared Gantt doc only — Asana is never written.
-    let dragT = null;
-    box.querySelectorAll('.g-drag').forEach(el => {
-      el.addEventListener('dragstart', e => {
-        dragT = { gid: el.dataset.dragGid, hid: el.dataset.dragHid || null, proj: el.dataset.proj };
-        e.dataTransfer.setData('text/plain', dragT.gid);
-        e.dataTransfer.effectAllowed = 'move';
-        gantt.dragging = true;
-        box.classList.add('g-moving');
-      });
-      el.addEventListener('dragend', () => {
-        dragT = null; gantt.dragging = false;
-        box.classList.remove('g-moving');
-        box.querySelectorAll('.drop-hot').forEach(x => x.classList.remove('drop-hot'));
-      });
-    });
-    // Where a drop would go: a group id, '' (out of its group), or null (not allowed here).
-    const dropOf = row => {
-      if (!dragT || !row || row.dataset.dropProj !== dragT.proj) return null;
-      const to = row.dataset.dropHid || '';
-      return to === (dragT.hid || '') ? null : to;
-    };
-    box.querySelectorAll('[data-drop-proj]').forEach(row => {
-      row.addEventListener('dragover', e => {
-        if (dropOf(row) == null) return;
-        e.preventDefault();
-        row.classList.add('drop-hot');
-      });
-      row.addEventListener('dragleave', e => { if (!row.contains(e.relatedTarget)) row.classList.remove('drop-hot'); });
-      row.addEventListener('drop', e => {
-        e.preventDefault();
-        row.classList.remove('drop-hot');
-        const to = dropOf(row), t = dragT;
-        gantt.dragging = false; dragT = null;
-        if (to == null || !t) return;
-        if (!to) { if (t.hid && H[t.hid]) ganttDetach(t.hid, t.gid); return; }
-        const it = items[t.gid];
-        const cur = t.hid && H[t.hid] && (H[t.hid].tasks || {})[t.gid];
-        const sp = cur ? { start: cur.start, end: cur.end } : looseSpan(it);
-        gantt.openHeads.add(to); ganttSaveOpen();   // show where it landed
-        ganttAttach(to, t.gid, it ? it.name : ((cur && cur.name) || 'Task'), sp.start, sp.end);
-      });
-    });
-
-    // Dragging: the bar body moves, the 8 px at either end stretches it, snapping to whole days.
-    // A heading spans its tasks, so dragging it moves them all (an empty heading also stretches).
-    box.querySelectorAll('.g-bar[data-gid], .g-bar.g-h').forEach(bar => bar.onpointerdown = e => {
+    // Dragging a task bar moves it by whole work days; where it lands becomes the earliest it may
+    // start (its length is its remaining hours, so it can't be stretched) and the person's queue
+    // re-levels around it.
+    box.querySelectorAll('.g-bar[data-gid]').forEach(bar => bar.onpointerdown = e => {
       if (e.button !== 0) return;
-      const hid = bar.dataset.hid || null, gid = bar.dataset.gid || null;
+      const hid = bar.dataset.hid || null, gid = bar.dataset.gid;
       const h = hid ? H[hid] : null;
-      let cur;
-      if (gid && hid) cur = h && (h.tasks || {})[gid];
-      else if (gid) cur = items[gid] && looseSpan(items[gid]);
-      else cur = h && projects.flatMap(p => p.heads).find(x => x.hid === hid).span;
+      // A task bar moves from where it's drawn (its scheduled dates).
+      const cur = hid ? h && (h.tasks || {})[gid] && shownSpan(gid, h.tasks[gid])
+                      : items[gid] && shownSpan(gid, looseSpan(items[gid]));
       if (!cur) return;
-      const hasKids = !gid && Object.keys(h.tasks || {}).length > 0;
-      const r = bar.getBoundingClientRect(), off = e.clientX - r.left;
-      const mode = hasKids ? 'm' : off < 8 ? 'l' : off > r.width - 8 ? 'r' : 'm';
-      const len = colAt(cur.end, -1) - colAt(cur.start, 1);   // in work-day columns
-      const kids = hasKids ? [...box.querySelectorAll(`.g-bar.g-t[data-hid="${hid}"]`)] : [];
-      const base = [bar, ...kids].map(b => ({ b, left: parseFloat(b.style.left), width: parseFloat(b.style.width) }));
-      const x0 = e.clientX;
+      const left0 = parseFloat(bar.style.left), x0 = e.clientX;
       let dd = 0;
       gantt.dragging = true;
       bar.classList.add('dragging');
       bar.setPointerCapture(e.pointerId);
       e.preventDefault();
       const move = ev => {
-        let d = Math.round((ev.clientX - x0) / dayW);
-        if (mode === 'l') d = Math.min(d, len);
-        if (mode === 'r') d = Math.max(d, -len);
+        const d = Math.round((ev.clientX - x0) / dayW);
         if (d === dd) return;
-        dd = d;
-        base.forEach(({ b, left, width }) => {
-          if (mode === 'm') b.style.left = left + d * dayW + 'px';
-          else if (mode === 'l') { b.style.left = left + d * dayW + 'px'; b.style.width = width - d * dayW + 'px'; }
-          else b.style.width = width + d * dayW + 'px';
-        });
+        dd = d; bar.style.left = left0 + d * dayW + 'px';
       };
       const done = () => {
         bar.removeEventListener('pointermove', move);
@@ -5698,15 +5696,8 @@ async function renderDashboard() {
         gantt.dragging = false;
         bar.classList.remove('dragging');
         if (!dd) { renderGantt(); return; }
-        const ns = mode === 'r' ? cur.start : ganttShiftWork(cur.start, dd);
-        const ne = mode === 'l' ? cur.end : ganttShiftWork(cur.end, dd);
-        if (gid && hid) ganttSetTask(hid, gid, ns, ne);
-        else if (gid) ganttSetLoose(gid, ns, ne);
-        else if (hasKids) {
-          const tasks = {};
-          Object.entries(h.tasks).forEach(([g, t]) => { tasks[g] = { start: ganttShiftWork(t.start, dd), end: ganttShiftWork(t.end, dd) }; });
-          ganttSetDates(hid, ns, ne, tasks);
-        } else ganttSetDates(hid, ns, ne);
+        const ns = ganttShiftWork(cur.start, dd), ne = ganttShiftWork(cur.end, dd);
+        if (hid) ganttSetTask(hid, gid, ns, ne); else ganttSetLoose(gid, ns, ne);
       };
       bar.addEventListener('pointermove', move);
       bar.addEventListener('pointerup', done);

@@ -334,23 +334,36 @@ edited by anyone signed in (atomic `arrayUnion`/`arrayRemove` to add or remove; 
 starting list until that doc exists. `setHolidays()` refills the `HOLIDAYS` set `workdayProgress` reads. **Gantt plan** (Estimated Hours ›
 Gantt) lives in doc `settings/gantt` = `{ headings: { <hid>: { project, name, start, end, tasks: { <task
 gid>: { start, end, name } } } }, loose: { <task gid>: { start, end } } }`, merged field-by-field through
-`ganttApply()` (optimistic, rolled back on a failed write). The Gantt lists every open estimated task
-from `auditDetails` (Team Capacity · Estimated's projects) on its own; the doc holds only headings and
-dragged dates, and an undragged task gets `ganttAutoSpan()` (remaining hours at `TEAM_DAILY_HOURS`/day,
-back from its Asana due date). It never writes to Asana. Headings are shown as **groups**: drag a
-task row's label onto a group row of the same project (`ganttAttach`), or onto the project / "Not in
-a group" row to take it out (`ganttDetach`). Groups start collapsed to one start–stop bar; which are
-expanded is per browser (`gantt.openHeads`, localStorage `ganttOpenHeads`). The timeline's columns
-are **work days only** (weekends and `HOLIDAYS` left out, `workCols` / `colAt`), so a drag of n
-columns moves a bar n work days (`ganttShiftWork`); today gets a tinted column, a line and a tag.
-The tab opens on **View: Task timeline**; **Availability** (`renderAvailability`, nested in `renderGantt`; `gantt.view` is not saved,
-`gantt.weeks` per browser): people × weeks, each cell = hours free against `TEAM_DAILY_HOURS` × the
-week's remaining work days, where "booked" spreads each task's remaining hours evenly over its Gantt
-bar's work days from today on (overdue → next work day). It reads the same bars as the task timeline,
-so dragging a bar there moves the booking. "Task timeline" is the bar chart.
-"Color by" (`gantt.colorBy`, per browser) colors task bars by assignee (`personColor`, with a legend)
-or by project; project and group bars always keep `projectColor`. The `plan` object and
-`plan*` helpers hold the state; a change re-renders from cached data (never re-hits Asana).
+`ganttApply()` (optimistic, rolled back on a failed write); only `ganttSetLoose` / `ganttSetTask`
+(dragged dates) and `ganttDetach` (the ✕ on a task still in an older plan's heading) write it now —
+headings can no longer be made, but saved ones are still read. It never writes to Asana.
+The Gantt's work items are **Team Capacity · Estimated's own rows** (`teamData.breakdown`: every task
+and subtask under its own assignee, **due in the sidebar date range**, through `teamStatusOn`), so each
+person's Left equals their Team Capacity remaining (Σ est − Σ actual; overruns are netted against their
+other items, same project first). A name-matched carve-out (Update Tuesday, Support Tickets) is its
+own Gantt project, id `carve:<name>`, the board keeping the rest. No due date = left off.
+Bars show **what's physically possible**: `renderGantt` levels each person's assigned open items at
+`TEAM_DAILY_HOURS` (6) per work day, never more (`schedOf`, each row's `span` / `alloc` / `seq`),
+**one project at a time**: a person's items queue by project (its earliest allowed start, then earliest
+due), then by item (dragged start, else today; pinned first; due date), and each starts where the
+previous ended — never back-filling a gap. So a bar's length is its remaining hours: it can only be
+moved (no resize), and a drag sets the earliest it may start — the person's other work flows around it.
+A bar ending after its Asana due date gets `.late` (red outline) and counts in "Finish after due".
+Unassigned / fully burned / closed items keep `ganttAutoSpan()`.
+The tab opens on **View: Task timeline**, which is **rows by person only** — it exists to show
+**when there's room to slot in work**: per person, their schedule as project blocks (`.g-blk`, placed
+**by the hour** within a day column so hand-off days never overlap; label ink from `ganttInk`) plus
+dashed `.g-free` bars over runs of work days (today → range end) with ≥ 1 h spare, "free from" in the
+label, a project-color legend, and a summary of free hours to range end and the next opening.
+Expanding a person (`gantt.openPeople`, Expand / Collapse all) lists their items, project-colored and
+draggable. The timeline's columns are **work days only** (weekends and `HOLIDAYS` left out,
+`workCols` / `colAt`), so a drag of n columns moves a bar n work days (`ganttShiftWork`); today gets a
+tinted column, a line and a tag. **Availability** (`renderAvailability`, nested in `renderGantt`;
+`gantt.view` is not saved, `gantt.weeks` per browser): people × weeks, each cell = hours free against
+`TEAM_DAILY_HOURS` × the week's remaining work days, where "booked" is each scheduled item's `alloc`
+(others are spread evenly over their bar, overdue → next work day), so dragging a bar on the timeline
+moves the booking. The `plan` object and `plan*` helpers hold the state; a change re-renders from
+cached data (never re-hits Asana).
 **Presence** (Google Docs-style avatars in each page's `.head-right`, `#presence-slot`): one doc per
 open browser tab, `presence/{session id}` = `{ uid, name, email, photo, page, at }`, heartbeat every
 30 s (`presenceWrite`), counted gone after 150 s; `page` is the detail hash or `tab:<dashTab>`, and
