@@ -1866,10 +1866,11 @@ PAGE = r"""<!DOCTYPE html>
   /* dashboard layout: left nav + content */
   .layout { display:flex; gap:24px; align-items:flex-start; }
   /* Left column: one panel — brand, the shared date range, then the nav sections. */
-  .side-col { flex:0 0 236px; position:sticky; top:32px; max-height:calc(100vh - 48px); overflow-y:auto;
-              border-radius:12px; display:flex; flex-direction:column; gap:12px; }
+  .side-col { flex:0 0 236px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto;
+              scrollbar-width:none; border-radius:12px; display:flex; flex-direction:column; gap:8px; }
+  .side-col::-webkit-scrollbar { display:none; }
   /* Account card under the nav: who's signed in, and Sign out. */
-  .side-user { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 12px; background:var(--panel);
+  .side-user { display:flex; align-items:center; gap:10px; padding:8px 10px 8px 12px; background:var(--panel);
                border:1px solid var(--border); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.4); }
   .su-av { flex:0 0 32px; width:32px; height:32px; border-radius:50%; display:grid; place-items:center;
            background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:12px; font-weight:700;
@@ -1882,18 +1883,39 @@ PAGE = r"""<!DOCTYPE html>
   .su-out { flex:0 0 auto; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; cursor:pointer;
             background:none; border:1px solid transparent; color:var(--muted); }
   .su-out:hover { background:var(--panel2); border-color:var(--border); color:var(--text); }
-  .side-range { display:flex; flex-direction:column; gap:8px; padding:4px 8px 16px; margin-bottom:6px;
+  .side-range { display:flex; flex-direction:column; gap:6px; padding:0 8px 12px; margin-bottom:4px;
                 border-bottom:1px solid var(--border); }
+  .side-range-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .side-range-h { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
-                  color:var(--faint); padding:0 4px 2px; }
+                  color:var(--faint); padding:0 4px; }
   .side-range-row { display:grid; grid-template-columns:38px minmax(0, 1fr); align-items:center; gap:8px;
                     font-size:12px; color:var(--muted); padding-left:4px; }
-  .side-range-row input { width:100%; box-sizing:border-box; min-width:0; height:34px; }
+  .side-range-row input { width:100%; box-sizing:border-box; min-width:0; height:30px; }
+  /* Work days in the range: one big count, what it covers, and how far through it today is. */
+  .side-wd { display:flex; flex-direction:column; gap:10px; margin-top:6px; padding:12px 12px 12px;
+             background:var(--panel2); border:1px solid var(--border); border-radius:10px; }
+  .side-wd:empty { display:none; }
+  .side-wd-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .side-wd-top .side-range-h { padding:0; }
+  .side-wd-span { font-size:12px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .side-wd-head { display:flex; align-items:baseline; gap:8px; }
+  .side-wd-big { font-size:36px; font-weight:700; line-height:1; color:var(--text); font-variant-numeric:tabular-nums; }
+  .side-wd-of { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .side-wd-foot b.side-wd-pct { color:var(--blue); font-size:14px; font-weight:700; }
+  .side-wd-bar { height:8px; border-radius:4px; background:var(--border); overflow:hidden; }
+  .side-wd-bar i { display:block; height:100%; background:var(--blue); border-radius:4px; }
+  .side-wd-foot { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--muted);
+                  font-variant-numeric:tabular-nums; }
+  .side-wd-foot b { color:var(--text); font-weight:600; }
+  .side-wd-months { display:flex; flex-direction:column; gap:4px; padding-top:8px; border-top:1px solid var(--border); }
+  .side-wd-row { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); }
+  .side-wd-n { color:var(--text); font-variant-numeric:tabular-nums; }
+  .side-wd-left { color:var(--faint); }
   .side-range input[type=date] { background:var(--panel2); color:var(--text); border:1px solid var(--border);
                                  border-radius:8px; padding:0 10px; font-size:13px; cursor:pointer; font-family:inherit; }
   .side-range input[type=date]:hover { border-color:var(--border-h); }
   .side-range input[type=date]::-webkit-calendar-picker-indicator { filter:invert(.8); cursor:pointer; }
-  .side-range .btn { margin-top:4px; height:34px; width:100%; }
+  .side-range .btn { height:26px; padding:0 12px; font-size:12px; }
   /* Settings: a segmented tab bar (shadcn Tabs) over the open section, which runs full width. */
   .set-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
              margin-bottom:22px; }
@@ -1909,18 +1931,18 @@ PAGE = r"""<!DOCTYPE html>
   .set-scope.shared { color:var(--green); }
   .set-body > .section-h:first-child, .set-body > .summary-bar:first-child { margin-top:0; }
   .sidebar { background:var(--panel); border-radius:12px;
-             padding:16px 12px 12px; box-shadow:0 1px 3px rgba(0,0,0,.4); border:1px solid var(--border); }
-  .sidebar .brand { font-size:15px; font-weight:700; padding:2px 12px 16px; color:var(--text); }
+             padding:12px 12px 8px; box-shadow:0 1px 3px rgba(0,0,0,.4); border:1px solid var(--border); }
+  .sidebar .brand { font-size:15px; font-weight:700; padding:2px 12px 10px; color:var(--text); }
   /* Sidebar sections carry the same blue = estimated / green = logged semantics as the rest
      of the app, so the two halves of the nav are told apart at a glance: a colored dot and
      heading, a colored rail down the group, and an active item in that section's accent.
      A hairline between sections stops the eight items reading as one flat list. */
-  .nav-sec + .nav-sec { margin-top:10px; padding-top:4px; border-top:1px solid var(--border); }
-  .nav-sec.plain { padding-top:10px; }
+  .nav-sec + .nav-sec { margin-top:6px; padding-top:2px; border-top:1px solid var(--border); }
+  .nav-sec.plain { padding-top:6px; }
   .nav-sec.plain .nav-group { border-left-color:transparent; }
   .nav-section { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
-                 color:var(--faint); padding:14px 12px 6px; }
-  .side-range + .nav-sec .nav-section { padding-top:10px; }
+                 color:var(--faint); padding:10px 12px 4px; }
+  .side-range + .nav-sec .nav-section { padding-top:8px; }
   .nav-section::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%;
                          margin-right:6px; vertical-align:middle; background:var(--faint); }
   .nav-sec.est .nav-section { color:var(--blue); }
@@ -1932,8 +1954,8 @@ PAGE = r"""<!DOCTYPE html>
   .nav-sec.act .nav-group { border-left-color:var(--green); }
   .ic { width:16px; height:16px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:2;
         stroke-linecap:round; stroke-linejoin:round; }
-  .nav-item { display:flex; align-items:center; gap:10px; padding:8px 12px; margin-bottom:2px; border-radius:8px;
-              font-size:14px; color:var(--muted); text-decoration:none; cursor:pointer; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:6px 12px; margin-bottom:1px; border-radius:8px;
+              font-size:13.5px; color:var(--muted); text-decoration:none; cursor:pointer; }
   .nav-item:hover { background:var(--panel2); color:var(--text); }
   .nav-item.active { background:var(--blue); color:#10141a; font-weight:600; }
   .nav-sec.act .nav-item.active { background:var(--green); }
@@ -3201,6 +3223,7 @@ function setHolidays(list){
   holidayList = list.slice().sort((a, b) => a.date.localeCompare(b.date));
   HOLIDAYS.clear();
   holidayList.forEach(h => HOLIDAYS.add(h.date));
+  if (typeof refreshRangeWorkdays === 'function') refreshRangeWorkdays();
 }
 // How far through the *working* part of the selected range today sits. Mon–Fri minus the
 // HOLIDAYS above, so a month's 30 calendar days become ~22 billable ones and a holiday week
@@ -3234,12 +3257,55 @@ function rangePicker(extra){
 // wireRangeSel (reloads the logged half); a detail page through wireSidebar (re-renders itself).
 function rangePanel(){
   return `<div class="side-range">
-      <div class="side-range-h">Date range</div>
+      <div class="side-range-top"><span class="side-range-h">Date range</span>
+        <button class="btn" id="range-go">Apply</button></div>
       <label class="side-range-row"><span>From</span><input type="date" id="d-start" value="${dateStart}"></label>
       <label class="side-range-row"><span>To</span><input type="date" id="d-end" value="${dateEnd}"></label>
-      <button class="btn" id="range-go">Apply</button>
+      <div class="side-wd" id="side-wd">${rangeWorkdaysHtml(dateStart, dateEnd)}</div>
     </div>`;
 }
+// Work days (Mon–Fri less HOLIDAYS) in each month the range touches, clipped to the range, with
+// how many are still ahead — the denominator behind every "workable" / target line.
+function rangeWorkdaysHtml(start, end){
+  if (!start || !end || start > end) return '';
+  const rows = [], months = [];
+  let [y, m] = start.split('-').map(Number);
+  for (let guard = 0; guard < 24; guard++) {
+    const mm = String(m).padStart(2, '0');
+    const last = new Date(y, m, 0).getDate();
+    const ms = `${y}-${mm}-01`, me = `${y}-${mm}-${String(last).padStart(2, '0')}`;
+    if (ms > end) break;
+    const s = ms < start ? start : ms, e = me > end ? end : me;
+    const wp = workdayProgress(s, e);
+    const name = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+    months.push({ name, short: new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'short' }) });
+    rows.push(`<div class="side-wd-row"><span>${name}</span>` +
+      `<span class="side-wd-n">${wp.total}${wp.left && wp.left < wp.total ? ` <span class="side-wd-left">· ${wp.left} left</span>` : ''}</span></div>`);
+    if (++m > 12) { m = 1; y++; }
+  }
+  const all = workdayProgress(start, end);
+  const first = months[0], lastM = months[months.length - 1];
+  const span = months.length === 1 ? first.name
+             : `${first.name.slice(-4) === lastM.name.slice(-4) ? first.short : first.name} – ${lastM.name}`;
+  const pct = all.pct.toFixed(0);
+  return `<div class="side-wd-top"><span class="side-range-h">Work days left</span><span class="side-wd-span">${esc(span)}</span></div>
+    <div class="side-wd-head">
+      <span class="side-wd-big">${all.left}</span>
+      <span class="side-wd-of">of ${all.total}</span>
+    </div>
+    <div class="side-wd-bar"><i style="width:${pct}%"></i></div>
+    <div class="side-wd-foot"><span><b class="side-wd-pct">${pct}%</b> through</span><span><b>${all.elapsed}</b> ${all.elapsed === 1 ? 'workday' : 'workdays'} done</span></div>` +
+    (months.length > 1 ? `<div class="side-wd-months">${rows.join('')}</div>` : '');
+}
+function refreshRangeWorkdays(){
+  const el = document.getElementById('side-wd');
+  if (!el) return;
+  const s = document.getElementById('d-start'), e = document.getElementById('d-end');
+  el.innerHTML = rangeWorkdaysHtml(s ? s.value : dateStart, e ? e.value : dateEnd);
+}
+document.addEventListener('input', ev => {
+  if (ev.target && (ev.target.id === 'd-start' || ev.target.id === 'd-end')) refreshRangeWorkdays();
+});
 // Sidebar labels stay short (they read under their section heading); the page <h1> spells
 // out which half of the dashboard you're on, because several tabs share a short label.
 // Every tab carries a one-line `sub` so no page opens without saying what it shows.
@@ -4050,7 +4116,7 @@ const gantt = { headings: {}, loose: {}, loaded: false,
                 fit: false,           // "Zoom to fit": the whole timeline in the visible width
                 openHeads: ganttLoadOpen(), // group (heading) ids expanded to their tasks; the rest show one bar
                 colorBy: ganttLoadColorBy(), // task bars colored by 'person' (assignee) or 'project'
-                view: ganttLoadPref('ganttView', ['avail', 'timeline'], 'avail'),  // Availability grid or task timeline
+                view: 'timeline',  // Task timeline or Availability grid; always opens on the timeline
                 weeks: Number(ganttLoadPref('ganttWeeks', ['8', '12', '26'], '12')),  // Availability: weeks shown
                 expanded: null,       // project gids opened; null = the ones with headings
                 addTo: null,          // heading id whose task picker is open
@@ -5220,8 +5286,8 @@ async function renderDashboard() {
           <button class="btn plan-signin">Sign in with Google</button></span><span class="tb-sep"></span>`}
         <span class="tb-group"><span class="tb-label">View</span>
           <select id="g-view">
-            <option value="avail"${gantt.view === 'avail' ? ' selected' : ''}>Availability</option>
             <option value="timeline"${gantt.view === 'timeline' ? ' selected' : ''}>Task timeline</option>
+            <option value="avail"${gantt.view === 'avail' ? ' selected' : ''}>Availability</option>
           </select></span>
         <span class="tb-sep"></span>
         ${gantt.view === 'avail' ? `<span class="tb-group"><span class="tb-label">Weeks</span>
@@ -5245,8 +5311,7 @@ async function renderDashboard() {
     // The View switch is wired on every render path (loading and signed-out included).
     const wireView = () => {
       const v = document.getElementById('g-view');
-      if (v) v.onchange = () => { gantt.view = v.value === 'timeline' ? 'timeline' : 'avail';
-                                  ganttSavePref('ganttView', gantt.view); renderGantt(); };
+      if (v) v.onchange = () => { gantt.view = v.value === 'timeline' ? 'timeline' : 'avail'; renderGantt(); };
       const w = document.getElementById('g-weeks');
       if (w) w.onchange = () => { gantt.weeks = Number(w.value) || 12; ganttSavePref('ganttWeeks', gantt.weeks); renderGantt(); };
     };
