@@ -42,6 +42,8 @@
            font-size:11px; font-weight:700; box-shadow:0 0 0 2px var(--bg); cursor:default; }
   .pr-av:first-child { margin-left:0; }
   .pr-av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .pr-ini { font-weight:700; }
+  .pr-av.has-photo .pr-ini { display:none; }
   .pr-more { color:var(--muted); font-weight:600; }
   /* Your own avatar: an accent ring, so you can pick yourself out of the row. */
   .pr-self { box-shadow:0 0 0 2px var(--bg), 0 0 0 3.5px var(--blue); margin-right:4px; }
@@ -154,7 +156,13 @@
   .g-tog { background:none; border:0; color:var(--muted); width:14px; padding:0; cursor:pointer; font-size:12px; }
   .g-act { background:var(--panel2); border:1px solid var(--border); color:var(--muted); border-radius:6px;
            font-size:11px; padding:2px 7px; cursor:pointer; opacity:0; white-space:nowrap; }
-  .g-row:hover .g-act, .g-act:focus { opacity:1; }
+  .g-row:hover .g-act, .g-act:focus, .g-act.show { opacity:1; }
+  .g-drag { cursor:grab; }
+  .g-grip { width:14px; height:14px; flex:0 0 14px; margin-left:-18px; color:var(--faint); opacity:0; }
+  .g-row:hover .g-grip { opacity:1; }
+  .gantt.g-moving [data-drop-proj] .g-label { transition:background .1s; }
+  .gantt.g-moving .drop-hot .g-label { background:var(--panel2); box-shadow:inset 3px 0 0 var(--blue); }
+  .gantt.g-moving .drop-hot .g-track { background:var(--panel2); }
   .g-act:hover { color:var(--text); border-color:var(--border-h); }
   .g-input { flex:1 1 auto; min-width:0; background:var(--panel2); color:var(--text);
              border:1px solid var(--border); border-radius:6px; padding:5px 8px; font:inherit; font-size:13px; }
@@ -162,25 +170,86 @@
   .g-task-row.gone .g-name, .g-task-row.gone .g-name a { color:var(--faint); }
   .g-header { position:sticky; top:0; z-index:5; min-height:0; }
   .g-header .g-label { z-index:6; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
-  .g-scale { flex:0 0 auto; background:var(--panel); border-bottom:1px solid var(--border); }
+  .g-scale { flex:0 0 auto; position:relative; background:var(--panel); border-bottom:1px solid var(--border); }
   .g-weeks { position:relative; height:22px; border-bottom:1px solid var(--sep); }
   .g-wk { position:absolute; top:0; height:22px; line-height:22px; padding-left:6px; box-sizing:border-box;
           font-size:11px; font-weight:600; color:var(--text); border-left:1px solid var(--sep); white-space:nowrap; overflow:hidden; }
   .g-days { display:flex; height:22px; }
   .g-dy { flex:0 0 auto; text-align:center; font-size:10px; line-height:22px; color:var(--muted);
-          font-variant-numeric:tabular-nums; }
+          font-variant-numeric:tabular-nums; box-sizing:border-box; border-left:1px solid var(--sep); }
   .g-dy.off { color:var(--faint); }
-  .g-dy.today { color:var(--blue); font-weight:700; }
+  .g-dy.today { color:var(--bg); background:var(--blue); font-weight:700; }
+  .g-dy.wk { border-left-color:var(--border-h); }
   .g-body { position:relative; width:max-content; min-width:100%; }
-  .g-grid { position:absolute; top:0; bottom:0; left:var(--g-label); pointer-events:none; z-index:0; }
+  /* Work-day gridlines; each week's first day gets a stronger line (.g-wkline). */
+  .g-grid { position:absolute; top:0; bottom:0; left:var(--g-label); pointer-events:none; z-index:0;
+            background-image:repeating-linear-gradient(to right, var(--sep) 0 1px, transparent 1px var(--g-day)); }
   .g-off { position:absolute; top:0; bottom:0; background:var(--panel); opacity:.55; }
-  .g-now { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--blue); opacity:.8; }
-  .g-sum { position:absolute; top:15px; height:6px; border-radius:3px; opacity:.55; }
+  /* Today: a tinted column, a solid line down the chart and a "Today" tag on the date header. */
+  .g-now { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--blue); z-index:4;
+           box-shadow:0 0 6px var(--blue); }
+  .g-today-col { position:absolute; top:0; bottom:0; background:var(--blue); opacity:.12; }
+  .g-now-tag { position:absolute; bottom:24px; transform:translateX(-50%); z-index:2; pointer-events:none;
+               font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; line-height:1;
+               padding:3px 6px; border-radius:4px; background:var(--blue); color:var(--bg); white-space:nowrap; }
+  .g-wkline { position:absolute; top:0; bottom:0; width:1px; background:var(--border-h); }
+  /* Bars: solid, rounded, near full row height. The darker left part (.g-prog) is time logged
+     against the estimate; the bright rest is what's left. A project's row spans all its work. */
+  .g-sum { position:absolute; top:6px; height:24px; border-radius:5px; overflow:hidden;
+           display:flex; align-items:center; box-shadow:inset 0 0 0 1px var(--border-h); }
   .g-bar { position:absolute; top:7px; height:22px; border-radius:5px; overflow:hidden; box-sizing:border-box;
            display:flex; align-items:center; user-select:none; touch-action:none; }
-  .g-bar.g-t { top:10px; height:16px; opacity:.72; }
-  .g-prog { position:absolute; left:0; top:0; bottom:0; background:var(--bg); opacity:.35; pointer-events:none; }
-  .g-txt { position:relative; padding:0 8px; font-size:11px; font-weight:700; color:var(--bg); white-space:nowrap; pointer-events:none; }
+  .g-bar.g-t { top:8px; height:20px; }
+  .g-bar:hover { filter:brightness(1.12); }
+  .g-prog { position:absolute; left:0; top:0; bottom:0; background:var(--bg); opacity:.5; pointer-events:none;
+            border-right:2px solid var(--text); box-sizing:border-box; }
+  .g-prog[style^="width:0%"] { border-right:0; }
+  .g-tb { display:inline-flex; align-items:center; gap:6px; }
+  /* Availability (Gantt › View: Availability): people × weeks. Big number = hours free; the bar
+     fills blue (planned work) as the week books up, red once it's over capacity. */
+  .av-wrap { overflow-x:auto; margin-top:10px; border:1px solid var(--border); border-radius:10px; }
+  table.av { border-collapse:separate; border-spacing:0; width:100%; min-width:max-content; }
+  table.av th, table.av td { border-bottom:1px solid var(--sep); border-left:1px solid var(--sep); }
+  table.av thead th { position:sticky; top:0; background:var(--panel); font-size:12px; font-weight:700;
+                      text-align:left; padding:10px 12px; color:var(--text); white-space:nowrap; }
+  table.av thead th span, .av-who span { display:block; font-size:11px; font-weight:400; color:var(--muted); margin-top:2px; }
+  table.av thead th.now { color:var(--blue); box-shadow:inset 0 -2px 0 var(--blue); }
+  .av-who { position:sticky; left:0; z-index:1; background:var(--panel); text-align:left; padding:10px 14px;
+            font-size:13px; font-weight:600; white-space:nowrap; min-width:170px; }
+  table.av .av-who { border-left:0; }
+  .av-who .dt-dot { margin-right:8px; vertical-align:middle; }
+  .av-c { padding:9px 12px; min-width:104px; vertical-align:top; }
+  .av-n { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .av-n span { font-size:11px; font-weight:400; color:var(--muted); margin-left:5px; }
+  .av-bar { height:6px; border-radius:3px; background:var(--panel2); margin:7px 0 5px; overflow:hidden; }
+  .av-bar i { display:block; height:100%; border-radius:3px; background:var(--blue); }
+  .av-s { font-size:11px; color:var(--faint); font-variant-numeric:tabular-nums; }
+  .av-c.open .av-n { color:var(--text); }
+  .av-c.open { background:var(--panel); }
+  .av-c.mid .av-n { color:var(--text); }
+  .av-c.full .av-n { color:var(--muted); }
+  .av-c.full .av-bar i { background:var(--blue-d); }
+  .av-c.over { background:var(--panel2); }
+  .av-c.over .av-n { color:var(--red); }
+  .av-c.over .av-bar i { background:var(--red); }
+  .av-c.none .av-n { color:var(--faint); font-size:13px; }
+  tr.av-team .av-who, tr.av-team .av-c { border-bottom:2px solid var(--border); }
+  tr.av-team .av-n { font-size:18px; }
+  tr.av-un .av-who { color:var(--muted); font-weight:500; }
+  .av-key { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:12px 2px 0; font-size:12px; color:var(--muted); }
+  .av-k { display:inline-flex; align-items:center; gap:6px; }
+  .av-k i { width:22px; height:6px; border-radius:3px; background:var(--panel2); position:relative; overflow:hidden; }
+  .av-k i::after { content:''; position:absolute; left:0; top:0; bottom:0; background:var(--blue); }
+  .av-k.open i::after { width:25%; } .av-k.mid i::after { width:60%; }
+  .av-k.full i::after { width:92%; background:var(--blue-d); } .av-k.over i::after { width:100%; background:var(--red); }
+  .av-k-note { color:var(--faint); }
+  .g-who .dt-dot { margin-right:4px; vertical-align:middle; }
+  .g-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:10px 2px 0; font-size:12px; color:var(--muted); }
+  .g-leg { display:inline-flex; align-items:center; gap:6px; }
+  .g-leg i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .g-tb.on { border-color:var(--blue); color:var(--blue); }
+  .g-txt { position:relative; padding:0 8px; font-size:11px; font-weight:700; color:var(--text); white-space:nowrap;
+           pointer-events:none; text-shadow:0 1px 2px var(--bg), 0 0 1px var(--bg); font-variant-numeric:tabular-nums; }
   .g-due { position:absolute; top:13px; width:9px; height:9px; margin-left:-4.5px; transform:rotate(45deg);
            background:var(--text); border:1px solid var(--bg); z-index:2; }
   .g-editable .g-bar { cursor:grab; }
@@ -188,7 +257,7 @@
   .g-hdl { position:absolute; top:0; bottom:0; width:8px; }
   .g-hdl.l { left:0; } .g-hdl.r { right:0; }
   .g-editable .g-hdl { cursor:ew-resize; }
-  .g-bar.g-t.nodue { opacity:.45; outline:1px dashed var(--text); outline-offset:-1px; }
+  .g-bar.g-t.nodue { opacity:.8; outline:1px dashed var(--text); outline-offset:-1px; }
   .g-other .g-name { color:var(--muted); font-weight:500; font-style:italic; }
   table.tasks tr.unest td { color:var(--muted); }
   /* Filter toolbar. Every tab that filters anything uses exactly one of these, directly
@@ -227,7 +296,10 @@
   .side-user { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 12px; background:var(--panel);
                border:1px solid var(--border); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.4); }
   .su-av { flex:0 0 32px; width:32px; height:32px; border-radius:50%; display:grid; place-items:center;
-           background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:12px; font-weight:700; }
+           background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:12px; font-weight:700;
+           position:relative; overflow:hidden; }
+  .su-av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .su-av.has-photo .pr-ini { display:none; }
   .su-t { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
   .su-t b { font-size:13px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .su-t small { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -489,6 +561,15 @@
   .av-stat .s { font-size:11px; color:var(--muted); margin-top:2px; }
   .card.logged:hover { border-color:var(--green); }
   .card.logged .stat .n, .card.logged .go { color:var(--green-d); }
+  /* Capacity cards: hours remaining is the headline; used / capacity is one quiet line under it. */
+  .cap-hero { margin-top:2px; }
+  .cap-big { display:flex; align-items:baseline; gap:8px; }
+  .cap-big .n { font-size:34px; font-weight:700; line-height:1.1; letter-spacing:-.01em;
+    color:var(--green-d); font-variant-numeric:tabular-nums; }
+  .cap-big .u { font-size:13px; font-weight:500; color:var(--green-d); }
+  .cap-hero.over .cap-big .n, .cap-hero.over .cap-big .u { color:var(--red); }
+  .cap-of { margin-top:4px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .cap-of b { color:var(--text); font-weight:600; }
   .card.logged .cap-bar { margin-top:22px; }   /* extra space between the big numbers and the bar */
   /* MSA/capacity cards: lighter panel + brighter border so they stand out at the top of the list */
   .card.cap { background:var(--panel2); border-color:var(--cap-border); }
@@ -2471,6 +2552,12 @@ const ICONS = {
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
   'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  'grip-vertical': '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+  'zoom-in': '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
+  'zoom-out': '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
+  'chevrons-up-down': '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  'chevrons-down-up': '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
   'chart-pie': '<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
 };
 function icon(name, cls) {
@@ -2529,18 +2616,23 @@ function loggedCard(w) {
   return c;
 }
 
+// The headline of a capacity card: hours remaining (or over) large, in the logged accent (red
+// when over), with "used of capacity" as one quiet line under it.
+function capHero(used, cap) {
+  const left = cap - used, over = left < 0;
+  return `<div class="cap-hero${over ? ' over' : ''}">
+      <div class="cap-big"><span class="n">${h2(Math.abs(left))}</span><span class="u">h ${over ? 'over' : 'remaining'}</span></div>
+      <div class="cap-of"><b>${h2(used)}</b> used of <b>${h2(cap)}</b> <span class="cap-l">h/mo capacity</span></div>
+    </div>`;
+}
+
 function capCard(w) {
   // All logged hours count against a project's monthly capacity.
   const used = Number(w.hours || 0), cap = Number(w.cap || 0);
-  const remaining = cap - used;
   const c = document.createElement('div');
   c.className = 'card logged' + (atCapacity(used, cap) ? ' at-cap' : '');
   c.innerHTML = `<h3>${esc(w.name)}${w.kind ? ` <span class="grp-tag">${esc(w.kind)}</span>` : ''}</h3>
-    <div class="stats">
-      <div class="stat"><div class="n">${h2(w.cap)}</div><div class="l">Capacity h/mo</div></div>
-      <div class="stat"><div class="n">${h2(used)}</div><div class="l">Hours used</div></div>
-      <div class="stat"><div class="n${remaining < 0 ? ' neg' : ''}">${h2(remaining)}</div><div class="l">${remaining < 0 ? 'Over' : 'Remaining'}</div></div>
-    </div>
+    ${capHero(used, cap)}
     ${w.gid ? capProjBar(used, cap, dueFor([w.gid])) : capBar(used, cap)}`;
   c.onclick = () => { location.hash = '#/logged/' + w.gid; };
   return c;
@@ -2567,7 +2659,7 @@ function carveCard(w) {
         <div class="eng-foot">${over ? `${h2(done - tot)} h over the total budget` : `${h2(tot - done)} h left of the total budget`}</div>
       </div>`);
   }
-  c.querySelector('.stat .l').textContent = 'Capacity';
+  c.querySelector('.cap-l').textContent = 'h capacity';
   // Capacity is the estimate less time already logged before the range. Show that sum in the
   // bar's footer (right-aligned), so every card keeps the same shape.
   // A fixed lifetime budget ("budget") counts down instead: total less everything logged before.
@@ -2602,7 +2694,6 @@ function buildGroupSummary(g, jd, carves) {
 function groupCard(g) {
   // Combined monthly bucket shared by several projects; all logged hours count.
   const used = Number(g.hours || 0), cap = Number(g.cap || 0);
-  const remaining = cap - used;
   const c = document.createElement('div');
   c.className = 'card logged grp-card' + (g.wide ? ' wide' : '') + (atCapacity(used, cap) ? ' at-cap' : '');
   const rows = g.members.map(m =>
@@ -2611,11 +2702,7 @@ function groupCard(g) {
        <span class="grp-h">${h2(m.hours)} h</span>
      </div>`).join('') || '<div class="grp-row"><span class="grp-name muted">No member data in range.</span></div>';
   c.innerHTML = `<h3>${esc(g.name)} <span class="grp-tag">combined bucket</span></h3>
-    <div class="stats">
-      <div class="stat"><div class="n">${h2(g.cap)}</div><div class="l">Capacity h/mo</div></div>
-      <div class="stat"><div class="n">${h2(used)}</div><div class="l">Hours used</div></div>
-      <div class="stat"><div class="n${remaining < 0 ? ' neg' : ''}">${h2(remaining)}</div><div class="l">${remaining < 0 ? 'Over' : 'Remaining'}</div></div>
-    </div>
+    ${capHero(used, cap)}
     ${capProjBar(used, cap, dueFor(g.members.filter(m => m.gid).map(m => m.gid)))}
     <div class="grp-members">${rows}</div>
     <div class="go">Open bucket · hours by project →</div>`;
@@ -2680,7 +2767,7 @@ async function storePat(u, tok, me){
 let signedInAs = null;
 function showSignout(who){ signedInAs = who || null; refreshSideUser(); }
 function hideSignout(){ signedInAs = null; refreshSideUser(); }
-// The account card under the sidebar: initials, name (the Google account's, else the Asana
+// The account card under the sidebar: Google photo (else initials), name (the Google account's, else the Asana
 // token owner's), email, and Sign out (doLogout: Google and the Asana token both).
 function sideUserHtml(){
   const u = plan.user;
@@ -2688,8 +2775,11 @@ function sideUserHtml(){
   if (!window.__authed || !name || name === 'Signed in') return '';
   const email = u && u.email && u.email !== name ? u.email : '';
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  // The Google profile picture when there is one (initials only as the fallback).
+  const photo = u && /^https:[/][/]/.test(u.photoURL || '') ? u.photoURL : '';
   return `<div class="side-user">
-      <span class="su-av" aria-hidden="true">${esc(initials)}</span>
+      <span class="su-av${photo ? ' has-photo' : ''}" aria-hidden="true"><b class="pr-ini">${esc(initials)}</b>${photo
+        ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-photo');this.remove()">` : ''}</span>
       <span class="su-t"><b title="${esc(name)}">${esc(name)}</b>${email ? `<small title="${esc(email)}">${esc(email)}</small>` : ''}</span>
       <button class="su-out" data-signout title="Sign out" aria-label="Sign out">${icon('log-out')}</button>
     </div>`;
@@ -3088,10 +3178,13 @@ function presenceHtml(){
   const av = d => {
     const name = String(d.name || d.email || '?');
     const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
-    const photo = /^https:\/\//.test(d.photo || '')
-      ? `<img src="${esc(d.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+    // A Google profile picture replaces the initials outright (they'd show through a transparent
+    // photo); the initials come back only if the picture fails to load.
+    const hasPhoto = /^https:\/\//.test(d.photo || '');
+    const photo = hasPhoto
+      ? `<img src="${esc(d.photo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-photo');this.remove()">` : '';
     const tip = d.self ? `You (${name})` : `${name} is viewing this page`;
-    return `<span class="pr-av${d.self ? ' pr-self' : ''}" title="${esc(tip)}">${esc(initials)}${photo}</span>`;
+    return `<span class="pr-av${d.self ? ' pr-self' : ''}${hasPhoto ? ' has-photo' : ''}" title="${esc(tip)}"><b class="pr-ini">${esc(initials)}</b>${photo}</span>`;
   };
   const rest = people.slice(shown.length);
   const more = rest.length
@@ -3230,11 +3323,31 @@ const gantt = { headings: {}, loose: {}, loaded: false,
                 dragging: false,      // a bar is being dragged — hold re-renders until it lands
                 editing: false,       // an inline editor (new heading / task picker) is open
                 zoom: 2,              // index into GANTT_ZOOM
+                fit: false,           // "Zoom to fit": the whole timeline in the visible width
+                openHeads: ganttLoadOpen(), // group (heading) ids expanded to their tasks; the rest show one bar
+                colorBy: ganttLoadColorBy(), // task bars colored by 'person' (assignee) or 'project'
+                view: ganttLoadPref('ganttView', ['avail', 'timeline'], 'avail'),  // Availability grid or task timeline
+                weeks: Number(ganttLoadPref('ganttWeeks', ['8', '12', '26'], '12')),  // Availability: weeks shown
                 expanded: null,       // project gids opened; null = the ones with headings
                 addTo: null,          // heading id whose task picker is open
                 newHeadingFor: null,  // project gid whose "new heading" row is open
                 scrollLeft: null };   // timeline scroll, kept across re-renders
 const GANTT_ZOOM = [12, 20, 32, 48];  // px per day
+// Which Gantt groups are expanded is a per-browser view preference (localStorage), not shared.
+function ganttLoadOpen() {
+  try { return new Set(JSON.parse(localStorage.getItem('ganttOpenHeads') || '[]')); } catch (e) { return new Set(); }
+}
+// A per-browser Gantt preference from localStorage, limited to `allowed` (else `fallback`).
+function ganttLoadPref(key, allowed, fallback) {
+  try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; } catch (e) { return fallback; }
+}
+function ganttSavePref(key, v) { try { localStorage.setItem(key, String(v)); } catch (e) {} }
+function ganttLoadColorBy() {
+  try { return localStorage.getItem('ganttColorBy') === 'project' ? 'project' : 'person'; } catch (e) { return 'person'; }
+}
+function ganttSaveOpen() {
+  try { localStorage.setItem('ganttOpenHeads', JSON.stringify([...gantt.openHeads])); } catch (e) {}
+}
 const GANTT_DOC = ['settings', 'gantt'];
 function ganttDay(iso, n) {
   const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
@@ -3250,6 +3363,15 @@ function ganttWorkdays(iso, n, dir) {
     if (ganttWorkday(d) && ++count >= n) return d;
     d = ganttDay(d, dir);
   }
+  return d;
+}
+// `iso` moved by n work days (±). The Gantt's columns are work days only, so a drag of n columns
+// is n work days; a date on a weekend or holiday first snaps to the next work day.
+function ganttShiftWork(iso, n) {
+  let d = iso;
+  while (!ganttWorkday(d)) d = ganttDay(d, 1);
+  const dir = n < 0 ? -1 : 1;
+  for (let k = Math.abs(n); k > 0;) { d = ganttDay(d, dir); if (ganttWorkday(d)) k--; }
   return d;
 }
 // An automatic bar for a task nobody has dragged: as many work days as its remaining hours take
@@ -4280,32 +4402,140 @@ async function renderDashboard() {
   // Nothing here writes to Asana.
   function renderGantt() {
     planInit(); planWatch();
+    // Availability: when the team is booked and when there's room to slot work in. Each open task's
+  // remaining hours are spread evenly over the work days of its Gantt bar from today on (an overdue
+  // task lands on the next work day), then summed per person per week against their capacity —
+  // TEAM_DAILY_HOURS × the week's remaining work days (weekends and HOLIDAYS excluded). Built from
+  // the same bars as the task timeline, so dragging a bar there moves the booking here.
+  function renderAvailability(projects) {
+    const today = isoToday(), nW = gantt.weeks;
+    const mon0 = ganttDay(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const weeks = Array.from({ length: nW }, (_, i) => ganttDay(mon0, 7 * i));
+    const capDays = weeks.map(w => { let n = 0;
+      for (let i = 0; i < 7; i++) { const d = ganttDay(w, i); if (d >= today && ganttWorkday(d)) n++; } return n; });
+    const firstWork = ganttWorkdays(today, 1, 1);
+    const book = {}, why = {};
+    let later = 0;
+    projects.forEach(p => [...p.heads.flatMap(x => x.rows), ...p.loose].forEach(r => {
+      const it = r.item;
+      if (!it || it.left <= 0) return;
+      const days = [];
+      for (let d = r.span.start > today ? r.span.start : today, k = 0; d <= r.span.end && k < 800; d = ganttDay(d, 1), k++)
+        if (ganttWorkday(d)) days.push(d);
+      if (!days.length) days.push(firstWork);   // overdue: all of it is due now
+      const per = it.left / days.length, who = it.assignee;
+      book[who] = book[who] || weeks.map(() => 0);
+      why[who] = why[who] || weeks.map(() => ({}));
+      days.forEach(d => {
+        const w = Math.floor(ganttDiff(mon0, d) / 7);
+        if (w < 0 || w >= nW) { later += per; return; }
+        book[who][w] += per;
+        const key = `${p.name} · ${it.name}`;
+        why[who][w][key] = (why[who][w][key] || 0) + per;
+      });
+    }));
+    const others = Object.keys(book).filter(n => n !== 'Unassigned' && !TEAM_MEMBERS.includes(n)).sort();
+    const people = [...TEAM_MEMBERS, ...others];
+    const capOf = (n, w) => TEAM_DAILY_HOURS * capDays[w];
+    const teamBook = weeks.map((_, w) => people.reduce((a, n) => a + ((book[n] || [])[w] || 0), 0));
+    const teamCap = weeks.map((_, w) => people.reduce((a, n) => a + capOf(n, w), 0));
+    // A cell: hours free (or over) in big type, a bar of how booked it is, booked / capacity below.
+    const cell = (h, cap, tip) => {
+      const pct = cap ? h / cap : (h > 0 ? 2 : 0), free = cap - h;
+      const cls = !cap ? 'none' : pct > 1.005 ? 'over' : pct >= .85 ? 'full' : pct >= .5 ? 'mid' : 'open';
+      const big = !cap ? '—' : free >= 0 ? `${h2(free)} h` : `+${h2(-free)} h`;
+      const lab = !cap ? 'no work days' : free >= 0 ? 'free' : 'over';
+      return `<td class="av-c ${cls}" title="${escA(tip)}"><div class="av-n">${big}<span>${lab}</span></div>
+        <div class="av-bar"><i style="width:${Math.min(100, pct * 100).toFixed(0)}%"></i></div>
+        <div class="av-s">${h2(h)} / ${h2(cap)} h</div></td>`;
+    };
+    const tipOf = (n, w, h, cap) => {
+      const list = Object.entries(((why[n] || [])[w]) || {}).sort((a, b) => b[1] - a[1]);
+      return `${n} · week of ${shortDate(weeks[w])} · ${h2(h)} of ${h2(cap)} h booked` +
+        (list.length ? '\n' + list.slice(0, 10).map(([k, v]) => `${h2(v)} h  ${k}`).join('\n') +
+          (list.length > 10 ? `\n… and ${list.length - 10} more` : '') : '\nNothing booked');
+    };
+    const head = weeks.map((w, i) => `<th class="av-wk${i === 0 ? ' now' : ''}">${i === 0 ? 'This week' : esc(shortDate(w))}
+        <span>${capDays[i]} work ${capDays[i] === 1 ? 'day' : 'days'}</span></th>`).join('');
+    const teamRow = `<tr class="av-team"><th class="av-who">Team<span>${plural(people.length, 'person', 'people')}</span></th>` +
+      weeks.map((_, w) => cell(teamBook[w], teamCap[w], `Team · week of ${shortDate(weeks[w])} · ${h2(teamBook[w])} of ${h2(teamCap[w])} h booked`)).join('') + '</tr>';
+    const personRows = people.map(n => `<tr><th class="av-who"><i class="dt-dot" style="background:${personColor(n)}"></i>${esc(n)}</th>` +
+      weeks.map((_, w) => { const h = (book[n] || [])[w] || 0, cap = capOf(n, w); return cell(h, cap, tipOf(n, w, h, cap)); }).join('') + '</tr>').join('');
+    const un = book.Unassigned;
+    const unRow = un ? `<tr class="av-un"><th class="av-who"><i class="dt-dot" style="background:${personColor('Unassigned')}"></i>Unassigned<span>not yet on anyone's plate</span></th>` +
+      weeks.map((_, w) => `<td class="av-c none" title="${escA(tipOf('Unassigned', w, un[w], 0))}"><div class="av-n">${un[w] ? h2(un[w]) + ' h' : '—'}</div></td>`).join('') + '</tr>' : '';
+    // Headline numbers: room this week, room over the next four, and the first week with real slack.
+    const sumW = (arr, a, b) => arr.slice(a, b).reduce((x, y) => x + y, 0);
+    const free4 = sumW(teamCap, 0, 4) - sumW(teamBook, 0, 4);
+    const openIdx = weeks.findIndex((_, w) => teamCap[w] && (teamCap[w] - teamBook[w]) / teamCap[w] >= .25);
+    const overCells = people.reduce((a, n) => a + weeks.filter((_, w) => ((book[n] || [])[w] || 0) > capOf(n, w) + .005).length, 0);
+    const summary = summaryBar([
+      { n: h2(teamCap[0] - teamBook[0]) + ' h', l: 'Free this week', neg: teamCap[0] - teamBook[0] < 0 },
+      { n: h2(free4) + ' h', l: 'Free next 4 weeks', neg: free4 < 0 },
+      { n: (sumW(teamCap, 0, 4) ? (sumW(teamBook, 0, 4) / sumW(teamCap, 0, 4) * 100).toFixed(0) : '0') + '%', l: 'Booked next 4 weeks' },
+      { n: openIdx < 0 ? '—' : openIdx === 0 ? 'This week' : shortDate(weeks[openIdx]), l: 'First week 25%+ free' },
+      { n: overCells, l: 'Overbooked person-weeks', neg: overCells > 0 },
+    ], 'est');
+    const key = `<div class="av-key">
+        <span class="av-k open"><i></i>Open</span><span class="av-k mid"><i></i>Half booked</span>
+        <span class="av-k full"><i></i>Nearly full</span><span class="av-k over"><i></i>Overbooked</span>
+        <span class="av-k-note">Booked = each task's remaining hours spread over its Gantt dates · capacity ${h2(TEAM_DAILY_HOURS)} h per work day${later > 0 ? ` · ${h2(later)} h booked beyond week ${nW}` : ''}</span>
+      </div>`;
+    view.innerHTML = summary + toolbar + (plan.error ? note(plan.error) : '') + key +
+      `<div class="av-wrap"><table class="av">
+        <thead><tr><th class="av-who"></th>${head}</tr></thead>
+        <tbody>${teamRow}${personRows}${unRow}</tbody></table></div>`;
+    planWire(view); wireView();
+  }
+
     // esc() leaves quotes alone; attribute values (hover titles) need them escaped too.
     const escA = v => esc(v).replace(/"/g, '&quot;');
     const signedIn = plan.status === 'in';
-    const dayW = GANTT_ZOOM[gantt.zoom];
     const toolbar = `<div class="toolbar">
         ${signedIn ? '' : `<span class="tb-group"><span class="tb-label">Planning</span>
           <button class="btn plan-signin">Sign in with Google</button></span><span class="tb-sep"></span>`}
+        <span class="tb-group"><span class="tb-label">View</span>
+          <select id="g-view">
+            <option value="avail"${gantt.view === 'avail' ? ' selected' : ''}>Availability</option>
+            <option value="timeline"${gantt.view === 'timeline' ? ' selected' : ''}>Task timeline</option>
+          </select></span>
+        <span class="tb-sep"></span>
+        ${gantt.view === 'avail' ? `<span class="tb-group"><span class="tb-label">Weeks</span>
+          <select id="g-weeks">${[8, 12, 26].map(n => `<option value="${n}"${gantt.weeks === n ? ' selected' : ''}>Next ${n}</option>`).join('')}</select></span>` : `
         <span class="tb-group"><span class="tb-label">Zoom</span>
-          <button class="btn" id="g-zout" ${gantt.zoom ? '' : 'disabled'}>−</button>
-          <button class="btn" id="g-zin" ${gantt.zoom < GANTT_ZOOM.length - 1 ? '' : 'disabled'}>+</button>
-          <button class="btn" id="g-today">Today</button></span>
+          <button class="btn g-tb" id="g-zout" ${gantt.fit || gantt.zoom ? '' : 'disabled'}>${icon('zoom-out')}Zoom out</button>
+          <button class="btn g-tb" id="g-zin" ${gantt.fit || gantt.zoom < GANTT_ZOOM.length - 1 ? '' : 'disabled'}>${icon('zoom-in')}Zoom in</button>
+          <button class="btn g-tb${gantt.fit ? ' on' : ''}" id="g-fit">${icon('scan')}Zoom to fit</button>
+          <button class="btn g-tb" id="g-today">${icon('calendar-days')}Today</button></span>
+        <span class="tb-sep"></span>
+        <span class="tb-group"><span class="tb-label">Color by</span>
+          <select id="g-color">
+            <option value="person"${gantt.colorBy === 'person' ? ' selected' : ''}>Person</option>
+            <option value="project"${gantt.colorBy === 'project' ? ' selected' : ''}>Project</option>
+          </select></span>
         <span class="tb-sep"></span>
         <span class="tb-group"><span class="tb-label">Rows</span>
-          <button class="btn" id="g-expand">Expand all</button>
-          <button class="btn" id="g-collapse">Collapse all</button></span>
+          <button class="btn g-tb" id="g-expand">${icon('chevrons-up-down')}Expand all</button>
+          <button class="btn g-tb" id="g-collapse">${icon('chevrons-down-up')}Collapse all</button></span>`}
       </div>`;
+    // The View switch is wired on every render path (loading and signed-out included).
+    const wireView = () => {
+      const v = document.getElementById('g-view');
+      if (v) v.onchange = () => { gantt.view = v.value === 'timeline' ? 'timeline' : 'avail';
+                                  ganttSavePref('ganttView', gantt.view); renderGantt(); };
+      const w = document.getElementById('g-weeks');
+      if (w) w.onchange = () => { gantt.weeks = Number(w.value) || 12; ganttSavePref('ganttWeeks', gantt.weeks); renderGantt(); };
+    };
     const errHtml = plan.error ? note(plan.error) : '';
     if (!estData || !auditDetails || (signedIn && !gantt.loaded)) {
       view.innerHTML = toolbar + errHtml + note(LOADING);
-      planWire(view);
+      planWire(view); wireView();
       if (estData && !auditDetails) loadAudit();
       return;
     }
     if (!signedIn) {
       view.innerHTML = toolbar + errHtml + note('Sign in with Google to see and edit the shared Gantt plan.');
-      planWire(view);
+      planWire(view); wireView();
       return;
     }
 
@@ -4343,12 +4573,12 @@ async function renderDashboard() {
       const loose = Object.values(items).filter(it => it.project === w.gid && it.est > 0 && it.assigned && !inHeading.has(it.gid))
         .map(it => ({ gid: it.gid, plan: null, item: it, span: looseSpan(it) })).sort(byStart);
       const all = [...heads.map(x => ({ span: x.span })), ...loose];
-      const st = [...heads.flatMap(x => x.rows), ...loose].reduce((a, r) => r.item
-        ? { est: a.est + r.item.est, left: a.left + r.item.left } : a, { est: 0, left: 0 });
+      const st = sumOf([...heads.flatMap(x => x.rows), ...loose]);
       return { gid: w.gid, name: w.name, heads, loose, st, span: spanOf(all) };
     }).filter(p => p.heads.length || p.loose.length)
       .sort((a, b) => b.st.left - a.st.left || a.name.localeCompare(b.name));
     if (gantt.expanded === null) gantt.expanded = new Set(projects.filter(p => p.heads.length).map(p => p.gid));
+    if (gantt.view === 'avail') { renderAvailability(projects); return; }
 
     // The timeline: a week before the earliest bar (or today), Monday-aligned, to at least ten
     // weeks out and two weeks past the last bar.
@@ -4358,39 +4588,72 @@ async function renderDashboard() {
     let t0 = ganttDay([sorted[0], ganttDay(today, -7)].sort()[0], -7);
     t0 = ganttDay(t0, -((new Date(t0 + 'T00:00:00Z').getUTCDay() + 6) % 7));   // back to Monday
     const t1 = [ganttDay(today, 70), ganttDay(sorted[sorted.length - 1], 14)].sort()[1];
-    const nDays = ganttDiff(t0, t1) + 1, W = nDays * dayW;
-    const X = iso => ganttDiff(t0, iso) * dayW;
-    const wid = s => (ganttDiff(s.start, s.end) + 1) * dayW;
+    // Columns are work days only — weekends and HOLIDAYS are left out of the timeline. A date that
+    // falls on one maps to the next work day (a bar's start) or the one before (its end).
+    const workCols = [];
+    for (let i = 0, n = ganttDiff(t0, t1); i <= n; i++) { const d = ganttDay(t0, i); if (ganttWorkday(d)) workCols.push(d); }
+    const colIdx = new Map(workCols.map((d, i) => [d, i]));
+    const colAt = (iso, dir) => {   // dir +1: next work day, -1: previous
+      if (colIdx.has(iso)) return colIdx.get(iso);
+      if (iso < workCols[0]) return 0;
+      if (iso > workCols[workCols.length - 1]) return workCols.length - 1;
+      let d = iso;
+      for (let k = 0; k < 30 && !colIdx.has(d); k++) d = ganttDay(d, dir);
+      return colIdx.has(d) ? colIdx.get(d) : 0;
+    };
+    const nDays = workCols.length;
+    // Zoom to fit: the whole timeline across the visible width (less the label column).
+    const fitW = Math.max(4, ((view.clientWidth || 1200) - 460 - 4) / nDays);
+    const dayW = gantt.fit ? fitW : GANTT_ZOOM[gantt.zoom];
+    const W = nDays * dayW;
+    const X = iso => colAt(iso, 1) * dayW;
+    const wid = s => Math.max(1, colAt(s.end, -1) - colAt(s.start, 1) + 1) * dayW;
     const pctOf = (a, b) => b > 0 ? Math.min(100, a / b * 100) : 0;
     const perDay = (left, s) => { const n = workdayProgress(s.start, s.end).total; return n ? left / n : 0; };
 
-    // Header: week labels (Mondays) over day numbers; weekends and holidays shaded.
+    // Header: a week label over its work days, then day numbers. Weeks start at their first work
+    // day (a Monday holiday moves it to Tuesday); a stronger line marks each week in the grid.
+    const weekOf = iso => ganttDay(iso, -((new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const todayCol = colAt(today, 1);
     let weeks = '', days = '', shade = '';
-    for (let i = 0; i < nDays; i++) {
-      const iso = ganttDay(t0, i), wd = new Date(iso + 'T00:00:00Z').getUTCDay();
-      if (wd === 1) weeks += `<div class="g-wk" style="left:${i * dayW}px;width:${7 * dayW}px">${esc(shortDate(iso))}</div>`;
-      const off = !ganttWorkday(iso);
-      days += `<div class="g-dy${off ? ' off' : ''}${iso === today ? ' today' : ''}" style="width:${dayW}px">${dayW >= 18 ? Number(iso.slice(8)) : ''}</div>`;
-      if (off) shade += `<i class="g-off" style="left:${i * dayW}px;width:${dayW}px"></i>`;
-    }
+    workCols.forEach((iso, i) => {
+      const first = !i || weekOf(workCols[i - 1]) !== weekOf(iso);
+      if (first) {
+        let n = 1; while (i + n < nDays && weekOf(workCols[i + n]) === weekOf(iso)) n++;
+        weeks += `<div class="g-wk" style="left:${i * dayW}px;width:${n * dayW}px">${dayW * n >= 48 ? esc(shortDate(iso)) : ''}</div>`;
+        if (i) shade += `<i class="g-wkline" style="left:${i * dayW}px"></i>`;
+      }
+      days += `<div class="g-dy${first ? ' wk' : ''}${i === todayCol ? ' today' : ''}" style="width:${dayW}px">${dayW >= 18 ? Number(iso.slice(8)) : ''}</div>`;
+    });
+    // Today: its whole column is tinted and a labelled line runs down the middle (on a weekend
+    // or holiday, the next work day).
+    shade += `<i class="g-today-col" style="left:${todayCol * dayW}px;width:${dayW}px"></i>`;
     const cols = (est, left) => `<span class="g-col">${h2(est)}</span><span class="g-col g-left">${h2(left)}</span>`;
     const noCols = '<span class="g-col"></span><span class="g-col"></span>';
     const handles = '<b class="g-hdl l"></b><b class="g-hdl r"></b>';
     const track = inner => `<div class="g-track" style="width:${W}px">${inner || ''}</div>`;
     // One task row. hid = its heading (null for a loose task).
-    const taskRow = (r, hid, color) => {
+    // By person, a task bar takes its assignee's color (the one every per-person chart uses);
+    // project and group bars keep the project's color, since they mix several people.
+    const byPerson = gantt.colorBy === 'person';
+    const peopleSeen = new Set();
+    const taskRow = (r, hid, projColor) => {
       const { gid, item, span } = r, name = nameOf(r);
+      const color = byPerson && item ? personColor(item.assignee) : projColor;
+      if (item) peopleSeen.add(item.assignee);
       const tip = `${name} · ${rangeLabel(span.start, span.end)}${span.auto ? ' (automatic)' : ''}` +
         (item ? ` · ${h2(item.est)} h est · ${h2(item.left)} h left` : '') + (span.nodue ? ' · no due date in Asana' : '');
       return `<div class="g-row g-task-row${item ? '' : ' gone'}">
-        <div class="g-label lvl2"><span class="g-name" title="${escA(name)}">${taskLink(gid, name)}</span>
-          <span class="g-who">${item ? esc(item.assignee) : 'done or no longer open'}</span>
-          ${hid ? `<button class="g-act" data-act="rm-t" data-hid="${hid}" data-gid="${gid}" title="Take out of this heading">✕</button>` : ''}
+        <div class="g-label lvl2 g-drag" draggable="true" data-drag-gid="${gid}" data-drag-hid="${hid || ''}" data-proj="${item ? item.project : ''}"
+             title="Drag onto a group to move it there">${icon('grip-vertical', 'g-grip')}<span class="g-name" title="${escA(name)}">${taskLink(gid, name)}</span>
+          <span class="g-who">${item ? `${byPerson ? `<i class="dt-dot" style="background:${personColor(item.assignee)}"></i>` : ''}${esc(item.assignee)}` : 'done or no longer open'}</span>
+          ${hid ? `<button class="g-act" data-act="rm-t" data-hid="${hid}" data-gid="${gid}" title="Take out of this group">✕</button>` : ''}
           ${item ? cols(item.est, item.left) : noCols}</div>
         ${track(`<div class="g-bar g-t${span.auto ? ' auto' : ''}${span.nodue ? ' nodue' : ''}" data-gid="${gid}"${hid ? ` data-hid="${hid}"` : ''}
                style="left:${X(span.start)}px;width:${wid(span)}px;background:${color}" title="${escA(tip)}">
-            ${item ? `<i class="g-prog" style="width:${pctOf(item.act, item.est).toFixed(0)}%"></i>` : ''}${handles}</div>
-          ${item && item.due ? `<i class="g-due" style="left:${X(item.due) + dayW / 2}px" title="Asana due ${escA(fmtDate(item.due))}"></i>` : ''}`)}
+            ${item ? `<i class="g-prog" style="width:${pctOf(item.act, item.est).toFixed(0)}%"></i>` : ''}
+            ${item && wid(span) >= 90 ? `<span class="g-txt">${h2(item.left)} h left</span>` : ''}${handles}</div>
+          ${item && item.due && item.due !== span.end ? `<i class="g-due" style="left:${X(item.due) + dayW / 2}px" title="Asana due ${escA(fmtDate(item.due))}"></i>` : ''}`)}
         </div>`;
     };
 
@@ -4400,29 +4663,34 @@ async function renderDashboard() {
       const count = p.heads.reduce((a, x) => a + x.rows.length, 0) + p.loose.length;
       nTask += count; totEst += p.st.est; totLeft += p.st.left;
       nNoDue += p.loose.filter(r => r.span.nodue).length;
-      rows += `<div class="g-row g-proj">
+      rows += `<div class="g-row g-proj" data-drop-proj="${p.gid}">
         <div class="g-label"><button class="g-tog" data-act="tog" data-proj="${p.gid}" title="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>
           <i class="dt-dot" style="background:${color}"></i><span class="g-name" title="${escA(p.name)}">${esc(p.name)}</span>
           <span class="g-who">${plural(count, 'task')}</span>
-          <button class="g-act" data-act="add-h" data-proj="${p.gid}">+ Heading</button>${cols(p.st.est, p.st.left)}</div>
-        ${track(p.span ? `<div class="g-sum" style="left:${X(p.span.start)}px;width:${wid(p.span)}px;background:${color}"></div>` : '')}
+          <button class="g-act show" data-act="add-h" data-proj="${p.gid}">+ Group</button>${cols(p.st.est, p.st.left)}</div>
+        ${track(p.span ? `<div class="g-sum" style="left:${X(p.span.start)}px;width:${wid(p.span)}px;background:${color}"
+               title="${escA(`${p.name} · ${rangeLabel(p.span.start, p.span.end)} · ${h2(p.st.act)} of ${h2(p.st.est)} h logged`)}">
+            <i class="g-prog" style="width:${pctOf(p.st.act, p.st.est).toFixed(0)}%"></i>
+            ${wid(p.span) >= 110 ? `<span class="g-txt">${h2(p.st.left)} h left</span>` : ''}</div>` : '')}
       </div>`;
       if (gantt.newHeadingFor === p.gid) rows += `<div class="g-row g-edit-row">
-        <div class="g-label lvl1"><input id="g-new-h" class="g-input" placeholder="Heading name, e.g. Pre Orders" maxlength="80">
+        <div class="g-label lvl1"><input id="g-new-h" class="g-input" placeholder="Group name, e.g. Trickle Marketing" maxlength="80">
           <button class="btn" id="g-new-ok">Add</button><button class="btn" id="g-new-cancel">Cancel</button></div>
         ${track()}</div>`;
       if (!open) return;
       p.heads.forEach(({ hid, h, rows: trs, span, st }) => {
-        const pd = perDay(st.left, span), empty = !trs.length;
-        rows += `<div class="g-row g-head-row">
-          <div class="g-label lvl1"><span class="g-name" title="${escA(h.name)}">${esc(h.name)}</span>
+        const pd = perDay(st.left, span), empty = !trs.length, hOpen = gantt.openHeads.has(hid);
+        rows += `<div class="g-row g-head-row" data-drop-hid="${hid}" data-drop-proj="${p.gid}">
+          <div class="g-label lvl1"><button class="g-tog" data-act="tog-h" data-hid="${hid}" title="${hOpen ? 'Collapse' : 'Show its tasks'}">${hOpen ? '▾' : '▸'}</button>
+            <span class="g-name" title="${escA(h.name)}">${esc(h.name)}</span>
+            <span class="g-who">${plural(trs.length, 'task')}</span>
             <button class="g-act" data-act="add-t" data-hid="${hid}">+ Task</button>
             <button class="g-act" data-act="ren-h" data-hid="${hid}" title="Rename">✎</button>
-            <button class="g-act" data-act="del-h" data-hid="${hid}" title="Delete heading (its tasks stay on the chart)">✕</button>${cols(st.est, st.left)}</div>
+            <button class="g-act" data-act="del-h" data-hid="${hid}" title="Delete group (its tasks stay on the chart)">✕</button>${cols(st.est, st.left)}</div>
           ${track(`<div class="g-bar g-h" data-hid="${hid}" style="left:${X(span.start)}px;width:${wid(span)}px;background:${color}"
                  title="${escA(`${h.name} · ${rangeLabel(span.start, span.end)} · ${h2(st.left)} h left · ${h2(pd)} h per work day`)}">
               <i class="g-prog" style="width:${pctOf(st.act, st.est).toFixed(0)}%"></i>
-              <span class="g-txt">${h2(st.est)} h · ${h2(pd)} h/day</span>${empty ? handles : ''}</div>`)}
+              ${wid(span) >= 130 ? `<span class="g-txt">${h2(st.left)} h left · ${h2(pd)} h/day</span>` : ''}${empty ? handles : ''}</div>`)}
           </div>`;
         if (gantt.addTo === hid) {
           const opts = Object.values(items).filter(it => it.project === p.gid && it.assigned && !inHeading.has(it.gid))
@@ -4436,13 +4704,14 @@ async function renderDashboard() {
               <button class="btn" id="g-pick-cancel">Cancel</button></div>
             ${track()}</div>`;
         }
+        if (!hOpen) return;
         trs.forEach(r => { rows += taskRow(r, hid, color); });
-        if (empty) rows += `<div class="g-row g-task-row"><div class="g-label lvl2"><span class="g-name muted">No tasks yet — use + Task.</span></div>${track()}</div>`;
+        if (empty) rows += `<div class="g-row g-task-row"><div class="g-label lvl2"><span class="g-name muted">No tasks yet — drag one here, or use + Task.</span></div>${track()}</div>`;
       });
       if (p.loose.length) {
         if (p.heads.length) {
           const ls = sumOf(p.loose);
-          rows += `<div class="g-row g-head-row g-other"><div class="g-label lvl1"><span class="g-name">Not in a heading</span>${cols(ls.est, ls.left)}</div>${track()}</div>`;
+          rows += `<div class="g-row g-head-row g-other" data-drop-proj="${p.gid}"><div class="g-label lvl1"><span class="g-name">Not in a group</span>${cols(ls.est, ls.left)}</div>${track()}</div>`;
         }
         p.loose.forEach(r => { rows += taskRow(r, null, color); });
       }
@@ -4455,33 +4724,51 @@ async function renderDashboard() {
       { n: h2(totLeft) + ' h', l: 'Remaining' },
       { n: nNoDue, l: 'No due date' },
     ], 'est');
-    view.innerHTML = summary + toolbar + errHtml +
+    // Everyone with a task on the chart, collapsed rows included.
+    projects.forEach(p => [...p.heads.flatMap(x => x.rows), ...p.loose].forEach(r => { if (r.item) peopleSeen.add(r.item.assignee); }));
+    const legend = byPerson && peopleSeen.size ? `<div class="g-legend">${[...peopleSeen]
+        .sort((a, b) => a === 'Unassigned' ? 1 : b === 'Unassigned' ? -1 : a.localeCompare(b))
+        .map(n => `<span class="g-leg"><i style="background:${personColor(n)}"></i>${esc(n)}</span>`).join('')}</div>` : '';
+    view.innerHTML = summary + toolbar + errHtml + legend +
       (projects.length ? `<div class="gantt g-editable" id="gantt">
         <div class="g-row g-header">
-          <div class="g-label"><span class="g-name">Project / heading / task</span><span class="g-col">Est.</span><span class="g-col">Left</span></div>
-          <div class="g-scale" style="width:${W}px"><div class="g-weeks">${weeks}</div><div class="g-days">${days}</div></div>
+          <div class="g-label"><span class="g-name">Project / group / task</span><span class="g-col">Est.</span><span class="g-col">Left</span></div>
+          <div class="g-scale" style="width:${W}px"><div class="g-weeks">${weeks}</div><div class="g-days">${days}</div>
+            <span class="g-now-tag" style="left:${todayCol * dayW + dayW / 2}px">Today</span></div>
         </div>
         <div class="g-body">
-          <div class="g-grid" style="width:${W}px">${shade}<i class="g-now" style="left:${X(today) + dayW / 2}px"></i></div>
+          <div class="g-grid" style="width:${W}px;--g-day:${dayW}px">${shade}<i class="g-now" style="left:${todayCol * dayW + dayW / 2}px"></i></div>
           ${rows}
         </div>
       </div>`
       : note('No open estimated tasks.'));
-    planWire(view);
+    planWire(view); wireView();
     const box = document.getElementById('gantt');
     if (!box) return;
 
-    box.scrollLeft = gantt.scrollLeft != null ? gantt.scrollLeft : Math.max(0, X(today) - 7 * dayW);
+    box.scrollLeft = gantt.scrollLeft != null ? gantt.scrollLeft : Math.max(0, X(today) - 5 * dayW);
     box.onscroll = () => { gantt.scrollLeft = box.scrollLeft; };
     const rezoom = z => {   // keep the same date at the left edge
       gantt.scrollLeft = box.scrollLeft / dayW * GANTT_ZOOM[z];
-      gantt.zoom = z; renderGantt();
+      gantt.zoom = z; gantt.fit = false; renderGantt();
     };
-    document.getElementById('g-zout').onclick = () => rezoom(gantt.zoom - 1);
-    document.getElementById('g-zin').onclick = () => rezoom(gantt.zoom + 1);
-    document.getElementById('g-today').onclick = () => { box.scrollLeft = Math.max(0, X(today) - 7 * dayW); };
-    document.getElementById('g-expand').onclick = () => { gantt.expanded = new Set(projects.map(p => p.gid)); renderGantt(); };
-    document.getElementById('g-collapse').onclick = () => { gantt.expanded = new Set(); renderGantt(); };
+    // From "fit", step to the nearest fixed zoom on that side.
+    const nearIn = () => { const i = GANTT_ZOOM.findIndex(z => z > dayW); return i < 0 ? GANTT_ZOOM.length - 1 : i; };
+    const nearOut = () => Math.max(0, GANTT_ZOOM.map(z => z < dayW).lastIndexOf(true));
+    document.getElementById('g-zout').onclick = () => rezoom(gantt.fit ? nearOut() : gantt.zoom - 1);
+    document.getElementById('g-zin').onclick = () => rezoom(gantt.fit ? nearIn() : gantt.zoom + 1);
+    document.getElementById('g-color').onchange = e => {
+      gantt.colorBy = e.target.value === 'project' ? 'project' : 'person';
+      try { localStorage.setItem('ganttColorBy', gantt.colorBy); } catch (er) {}
+      renderGantt();
+    };
+    document.getElementById('g-fit').onclick = () => { gantt.fit = !gantt.fit; gantt.scrollLeft = 0; renderGantt(); };
+    document.getElementById('g-today').onclick = () => { box.scrollLeft = Math.max(0, X(today) - 5 * dayW); };
+    document.getElementById('g-expand').onclick = () => {
+      gantt.expanded = new Set(projects.map(p => p.gid));
+      gantt.openHeads = new Set(projects.flatMap(p => p.heads.map(x => x.hid))); ganttSaveOpen(); renderGantt(); };
+    document.getElementById('g-collapse').onclick = () => {
+      gantt.expanded = new Set(); gantt.openHeads = new Set(); ganttSaveOpen(); renderGantt(); };
 
     const closeEditors = () => { gantt.addTo = null; gantt.newHeadingFor = null; gantt.editing = false; renderGantt(); };
     box.onclick = e => {
@@ -4492,6 +4779,9 @@ async function renderDashboard() {
         const g = b.dataset.proj;
         if (gantt.expanded.has(g)) gantt.expanded.delete(g); else gantt.expanded.add(g);
         renderGantt();
+      } else if (act === 'tog-h') {
+        if (gantt.openHeads.has(hid)) gantt.openHeads.delete(hid); else gantt.openHeads.add(hid);
+        ganttSaveOpen(); renderGantt();
       } else if (act === 'add-h') {
         gantt.newHeadingFor = b.dataset.proj; gantt.addTo = null; gantt.editing = true;
         gantt.expanded.add(b.dataset.proj); renderGantt();
@@ -4530,6 +4820,53 @@ async function renderDashboard() {
       ganttAttach(hid, it.gid, it.name, s.start, s.end);
     };
 
+    // (timeline wiring continues below)
+    // Grouping: drag a task's row (its label) onto a group row of the same project to move it into
+    // that group, or onto the project / "Not in a group" row to take it out. It keeps its bar.
+    // Saved to the shared Gantt doc only — Asana is never written.
+    let dragT = null;
+    box.querySelectorAll('.g-drag').forEach(el => {
+      el.addEventListener('dragstart', e => {
+        dragT = { gid: el.dataset.dragGid, hid: el.dataset.dragHid || null, proj: el.dataset.proj };
+        e.dataTransfer.setData('text/plain', dragT.gid);
+        e.dataTransfer.effectAllowed = 'move';
+        gantt.dragging = true;
+        box.classList.add('g-moving');
+      });
+      el.addEventListener('dragend', () => {
+        dragT = null; gantt.dragging = false;
+        box.classList.remove('g-moving');
+        box.querySelectorAll('.drop-hot').forEach(x => x.classList.remove('drop-hot'));
+      });
+    });
+    // Where a drop would go: a group id, '' (out of its group), or null (not allowed here).
+    const dropOf = row => {
+      if (!dragT || !row || row.dataset.dropProj !== dragT.proj) return null;
+      const to = row.dataset.dropHid || '';
+      return to === (dragT.hid || '') ? null : to;
+    };
+    box.querySelectorAll('[data-drop-proj]').forEach(row => {
+      row.addEventListener('dragover', e => {
+        if (dropOf(row) == null) return;
+        e.preventDefault();
+        row.classList.add('drop-hot');
+      });
+      row.addEventListener('dragleave', e => { if (!row.contains(e.relatedTarget)) row.classList.remove('drop-hot'); });
+      row.addEventListener('drop', e => {
+        e.preventDefault();
+        row.classList.remove('drop-hot');
+        const to = dropOf(row), t = dragT;
+        gantt.dragging = false; dragT = null;
+        if (to == null || !t) return;
+        if (!to) { if (t.hid && H[t.hid]) ganttDetach(t.hid, t.gid); return; }
+        const it = items[t.gid];
+        const cur = t.hid && H[t.hid] && (H[t.hid].tasks || {})[t.gid];
+        const sp = cur ? { start: cur.start, end: cur.end } : looseSpan(it);
+        gantt.openHeads.add(to); ganttSaveOpen();   // show where it landed
+        ganttAttach(to, t.gid, it ? it.name : ((cur && cur.name) || 'Task'), sp.start, sp.end);
+      });
+    });
+
     // Dragging: the bar body moves, the 8 px at either end stretches it, snapping to whole days.
     // A heading spans its tasks, so dragging it moves them all (an empty heading also stretches).
     box.querySelectorAll('.g-bar[data-gid], .g-bar.g-h').forEach(bar => bar.onpointerdown = e => {
@@ -4544,7 +4881,7 @@ async function renderDashboard() {
       const hasKids = !gid && Object.keys(h.tasks || {}).length > 0;
       const r = bar.getBoundingClientRect(), off = e.clientX - r.left;
       const mode = hasKids ? 'm' : off < 8 ? 'l' : off > r.width - 8 ? 'r' : 'm';
-      const len = ganttDiff(cur.start, cur.end);
+      const len = colAt(cur.end, -1) - colAt(cur.start, 1);   // in work-day columns
       const kids = hasKids ? [...box.querySelectorAll(`.g-bar.g-t[data-hid="${hid}"]`)] : [];
       const base = [bar, ...kids].map(b => ({ b, left: parseFloat(b.style.left), width: parseFloat(b.style.width) }));
       const x0 = e.clientX;
@@ -4572,13 +4909,13 @@ async function renderDashboard() {
         gantt.dragging = false;
         bar.classList.remove('dragging');
         if (!dd) { renderGantt(); return; }
-        const ns = mode === 'r' ? cur.start : ganttDay(cur.start, dd);
-        const ne = mode === 'l' ? cur.end : ganttDay(cur.end, dd);
+        const ns = mode === 'r' ? cur.start : ganttShiftWork(cur.start, dd);
+        const ne = mode === 'l' ? cur.end : ganttShiftWork(cur.end, dd);
         if (gid && hid) ganttSetTask(hid, gid, ns, ne);
         else if (gid) ganttSetLoose(gid, ns, ne);
         else if (hasKids) {
           const tasks = {};
-          Object.entries(h.tasks).forEach(([g, t]) => { tasks[g] = { start: ganttDay(t.start, dd), end: ganttDay(t.end, dd) }; });
+          Object.entries(h.tasks).forEach(([g, t]) => { tasks[g] = { start: ganttShiftWork(t.start, dd), end: ganttShiftWork(t.end, dd) }; });
           ganttSetDates(hid, ns, ne, tasks);
         } else ganttSetDates(hid, ns, ne);
       };
@@ -6155,9 +6492,38 @@ async function renderGroupDetail(name) {
        </table>` + dueHtml);
     view.querySelectorAll('tr.parent[data-href]').forEach(r =>
       r.onclick = () => { location.hash = r.dataset.href; });
+    showTime(used);
+  }
+
+  // Every hour used in the bucket: who logged it, then each time entry (newest first) with the
+  // member project it counted against.
+  function showTime(used) {
+    if (!entries.length) return;
+    const view = document.getElementById('view');
+    const byPerson = {}, counts = {};
+    entries.forEach(e => { byPerson[e.by] = (byPerson[e.by] || 0) + e.hours; counts[e.by] = (counts[e.by] || 0) + 1; });
+    const people = Object.keys(byPerson).sort((a, b) => byPerson[b] - byPerson[a]);
+    view.insertAdjacentHTML('beforeend',
+      `<h2 class="section-h">By person</h2>
+       <table class="tasks">
+         <thead><tr><th>Logged by</th><th class="hours">Hours logged</th>
+           <th class="hours">Share of bucket</th><th class="hours">Entries</th></tr></thead>
+         <tbody>${people.map(p =>
+           `<tr class="parent"><td>${esc(p)}</td><td class="hours">${h2(byPerson[p])} h</td>` +
+           `<td class="hours">${used ? (byPerson[p] / used * 100).toFixed(0) : '0'}%</td>` +
+           `<td class="hours">${counts[p]}</td></tr>`).join('')}</tbody>
+       </table>
+       <h2 class="section-h">Time entries</h2>
+       <table class="tasks">
+         <thead><tr><th>Date</th><th>Logged by</th><th>Task</th><th>Project</th><th class="hours">Hours</th></tr></thead>
+         <tbody>${entries.map(e =>
+           `<tr class="parent"><td class="nowrap">${esc(e.date)}</td><td>${esc(e.by)}</td>` +
+           `<td>${taskLink(e.tgid, e.task)}</td><td>${esc(e.project)}</td>` +
+           `<td class="hours">${h2(e.hours)} h</td></tr>`).join('')}</tbody>
+       </table>`);
   }
   const memberHref = m => m.carve ? '#/carve/' + encodeURIComponent(m.carve) : '#/logged/' + m.gid;
-  let dueRows = null;
+  let dueRows = null, entries = [];
 
   async function load(refresh) {
     btn.disabled = true; btn.textContent = refresh ? 'Refreshing…' : 'Refresh';
@@ -6186,6 +6552,20 @@ async function renderGroupDetail(name) {
         dueRows = dets.filter(d => d && d.tasks).flatMap(d => dueTaskRows(d, dateStart, dateEnd))
           .sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name));
       } catch (e) { dueRows = null; }
+      // Every time entry behind the bucket's hours: member projects' details (server-cached by
+      // /api/logged — no Asana calls) plus the carve-outs' own entries (only their tasks).
+      try {
+        const dq = `?start=${dateStart}&end=${dateEnd}`;
+        const lds = await Promise.all(g.members.filter(m => m.gid)
+          .map(m => fetch('/api/logged/' + m.gid + dq).then(r => r.json())));
+        entries = lds.filter(d => d && d.entries).flatMap(d =>
+          d.entries.map(e => Object.assign({}, e, { project: d.name })));
+        (cfg.carves || []).forEach(n => {
+          const w = (carves || []).find(c => c.name === n);
+          if (w) (w.entries || []).forEach(e => entries.push(Object.assign({}, e, { project: `${w.name} · ${w.source_name}` })));
+        });
+        entries.sort((a, b) => b.date.localeCompare(a.date) || a.by.localeCompare(b.by));
+      } catch (e) { entries = []; }
       document.getElementById('page-title').textContent = g.name;
       document.getElementById('sub').textContent =
         `Combined monthly bucket · ${plural(g.members.length, 'member')} · ` +

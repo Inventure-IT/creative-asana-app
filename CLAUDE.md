@@ -337,7 +337,19 @@ gid>: { start, end, name } } } }, loose: { <task gid>: { start, end } } }`, merg
 `ganttApply()` (optimistic, rolled back on a failed write). The Gantt lists every open estimated task
 from `auditDetails` (Team Capacity · Estimated's projects) on its own; the doc holds only headings and
 dragged dates, and an undragged task gets `ganttAutoSpan()` (remaining hours at `TEAM_DAILY_HOURS`/day,
-back from its Asana due date). It never writes to Asana. The `plan` object and
+back from its Asana due date). It never writes to Asana. Headings are shown as **groups**: drag a
+task row's label onto a group row of the same project (`ganttAttach`), or onto the project / "Not in
+a group" row to take it out (`ganttDetach`). Groups start collapsed to one start–stop bar; which are
+expanded is per browser (`gantt.openHeads`, localStorage `ganttOpenHeads`). The timeline's columns
+are **work days only** (weekends and `HOLIDAYS` left out, `workCols` / `colAt`), so a drag of n
+columns moves a bar n work days (`ganttShiftWork`); today gets a tinted column, a line and a tag.
+The tab opens on **View: Availability** (`renderAvailability`, nested in `renderGantt`; `gantt.view` /
+`gantt.weeks` per browser): people × weeks, each cell = hours free against `TEAM_DAILY_HOURS` × the
+week's remaining work days, where "booked" spreads each task's remaining hours evenly over its Gantt
+bar's work days from today on (overdue → next work day). It reads the same bars as the task timeline,
+so dragging a bar there moves the booking. "Task timeline" is the bar chart.
+"Color by" (`gantt.colorBy`, per browser) colors task bars by assignee (`personColor`, with a legend)
+or by project; project and group bars always keep `projectColor`. The `plan` object and
 `plan*` helpers hold the state; a change re-renders from cached data (never re-hits Asana).
 **Presence** (Google Docs-style avatars in each page's `.head-right`, `#presence-slot`): one doc per
 open browser tab, `presence/{session id}` = `{ uid, name, email, photo, page, at }`, heartbeat every
