@@ -3631,7 +3631,6 @@ async function renderDashboard() {
   // Time Audit: every active project's estimated detail (/api/project/<gid>, cached server-side,
   // so no Asana calls). Range-independent; dropped on Refresh.
   let auditDetails = null, auditLoading = false;
-  let auditUnestimated = false;   // also list over-runs on tasks that carry no estimate
   let auditPerson = null;         // Assignee filter (null = everyone)
   // Saved-snapshot bookkeeping (see saveSnapshot). freshEst / freshLogged turn true as each half
   // of a live load lands; loggedGen bumps whenever loggedData is replaced, so a per-person load
@@ -4206,12 +4205,13 @@ async function renderDashboard() {
   // A task's remaining is its estimate less its own time AND the time on its unestimated
   // subtasks (that work is covered by the parent's estimate, as on Team Capacity). A subtask
   // with an estimate of its own is its own budget; an unestimated one never shows by itself.
+  // A task with no estimate but time logged (on it or its unestimated subtasks) always shows.
   function auditOverruns() {
     const rows = [];
     (auditDetails || []).forEach(d => (d.tasks || []).forEach(t => {
       const burn = (t.subtasks || []).filter(s => !s.hours).reduce((a, s) => a + s.actual, 0);
       const act = r2(t.actual + burn), rem = r2(t.hours - act);
-      if (rem < 0 && (t.hours > 0 || auditUnestimated))
+      if (rem < 0)
         rows.push({ gid: t.gid, name: t.name, context: '', project: d.name, assignee: t.assignee,
                     status: t.section, est: t.hours, act, rem });
       (t.subtasks || []).forEach(s => {
@@ -4271,10 +4271,7 @@ async function renderDashboard() {
       <select id="audit-assignee">
         <option value="">All assignees</option>
         ${people.map(p => `<option value="${esc(p)}"${p === auditPerson ? ' selected' : ''}>${esc(p)}</option>`).join('')}
-      </select></span>
-      <span class="tb-sep"></span>
-      <span class="tb-group"><span class="tb-label">Over estimate</span>
-      <label class="chk"><input type="checkbox" id="audit-unest" ${auditUnestimated ? 'checked' : ''}>Include unestimated tasks</label></span>`);
+      </select></span>`);
 
     const who = auditPerson ? ` for ${auditPerson}` : '';
     const overTable = over.length ? `<table class="tasks">
@@ -4283,7 +4280,7 @@ async function renderDashboard() {
         <tbody>${over.map(r => `<tr><td>${taskLink(r.gid, r.name)}${r.context ? ` <span class="muted">(${esc(r.context)})</span>` : ''}</td>
           <td>${esc(r.project)}</td><td>${esc(r.assignee)}</td>
           <td>${r.status ? esc(r.status) : `<span class="badge none">${NO_STATUS}</span>`}</td>
-          <td class="hours">${h2(r.est)} h</td><td class="hours">${h2(r.act)} h</td>
+          <td class="hours">${r.est > 0 ? h2(r.est) + ' h' : '<span class="badge none">No estimate</span>'}</td><td class="hours">${h2(r.act)} h</td>
           <td class="hours neg">${h2(r.rem)} h</td></tr>`).join('')}</tbody>
       </table>` : note(`No open tasks are over their estimate${who}.`);
     const offTable = !hasLogged ? note(`No hours logged in ${rangeLabel(dateStart, dateEnd)}.`)
@@ -4302,8 +4299,6 @@ async function renderDashboard() {
     updateAuditBadge();
     const sel = document.getElementById('audit-assignee');
     if (sel) sel.onchange = () => { auditPerson = sel.value || null; renderAudit(); };
-    const ue = document.getElementById('audit-unest');
-    if (ue) ue.onchange = () => { auditUnestimated = ue.checked; renderAudit(); };
   }
 
   // Actual Hours › Daily Log: for each person, a day-by-day list of everything they logged
